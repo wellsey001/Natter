@@ -62,7 +62,7 @@ import com.wellsey.natter.ui.components.glass
 import com.wellsey.natter.ui.theme.ThemeStore
 
 @Composable
-fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, isSmsDefault: Boolean = false, onMakeSmsDefault: () -> Unit = {}, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val s by SettingsStore.settings.collectAsState()
     val theme by ThemeStore.choice.collectAsState()
@@ -210,6 +210,13 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
             item {
                 Group {
                     LinkRow("Default phone app", if (isDefault) "Natter" else "Not Natter yet: tap to change", onClick = onMakeDefault)
+                    Divider()
+                    LinkRow(
+                        "Default texting app",
+                        if (isSmsDefault) "Natter. Tap to switch back to another app"
+                        else "Not Natter yet: tap to change. Texts stay put; RCS features only work in Google Messages",
+                        onClick = onMakeSmsDefault
+                    )
                     Divider()
                     LinkRow("Blocked numbers", "Managed by Android") { openBlocked(ctx) }
                     Divider()

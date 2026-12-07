@@ -156,7 +156,7 @@ fun HomeScreen(
             when (t) {
                 HomeTab.Favourites -> FavouritesScreen(contacts, allCalls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
                 HomeTab.Recents -> RecentsScreen(calls, byKey, onCall, onOpen)
-                HomeTab.Messages -> MessagesScreen(convos, byKey, isSmsDefault, onMakeSmsDefault, openThread) { newMessage = true }
+                HomeTab.Messages -> MessagesScreen(convos, byKey, isSmsDefault, { settingsOpen = true }, openThread) { newMessage = true }
                 HomeTab.Contacts -> ContactsScreen(contacts, onOpen) { qr ->
                     myCardQr = qr
                     myCardOpen = true
@@ -186,7 +186,7 @@ fun HomeScreen(
             enter = slideInHorizontally { it } + fadeIn(),
             exit = slideOutHorizontally { it } + fadeOut(),
         ) {
-            SettingsScreen(isDefault = isDefault, onMakeDefault = onMakeDefault, onBack = { settingsOpen = false })
+            SettingsScreen(isDefault = isDefault, onMakeDefault = onMakeDefault, isSmsDefault = isSmsDefault, onMakeSmsDefault = onMakeSmsDefault, onBack = { settingsOpen = false })
         }
 
         AnimatedVisibility(

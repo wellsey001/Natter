@@ -107,7 +107,7 @@ fun MessagesScreen(
     convos: List<Convo>,
     byKey: Map<String, Contact>,
     isSmsDefault: Boolean,
-    onMakeSmsDefault: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpen: (ThreadTarget) -> Unit,
     onNew: () -> Unit,
 ) {
@@ -123,18 +123,10 @@ fun MessagesScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
             ScreenTitle("Messages", null, Modifier.padding(top = 12.dp))
             if (!isSmsDefault) {
-                Column(Modifier.padding(top = 10.dp).fillMaxWidth().glass(fill = Palette.Mint.copy(alpha = 0.12f)).padding(16.dp)) {
-                    Text("Make Natter your texting app", color = Palette.Text, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "So texts arrive here and you can reply. Your messages stay put, and you can switch back any time. RCS chat features (typing dots, read receipts) only work in Google Messages.",
-                        color = Palette.Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Text(
-                        "Set as texting app", color = Color(0xFF0B1A14), fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(Palette.Mint).clickable(onClick = onMakeSmsDefault)
-                            .padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                }
+                Text(
+                    "Not your texting app yet · Set up in Settings", color = Palette.Mint, fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenSettings).padding(vertical = 4.dp)
+                )
             }
             if (convos.isNotEmpty()) SearchField(query, { query = it }, "Search messages", Modifier.padding(top = 12.dp))
             if (convos.isEmpty() && Sms.canRead(ctx)) Hint("No messages yet. Tap the pencil to start one.")
@@ -336,7 +328,7 @@ fun ThreadScreen(target: ThreadTarget, byKey: Map<String, Contact>, onBack: () -
             }
             if (!isDefault) {
                 Text(
-                    "Make Natter your texting app (Messages tab) to reply here.", color = Palette.Dim, fontSize = 13.sp,
+                    "Make Natter your texting app in Settings to reply here.", color = Palette.Dim, fontSize = 13.sp,
                     modifier = Modifier.navigationBarsPadding().padding(16.dp)
                 )
             } else Row(
