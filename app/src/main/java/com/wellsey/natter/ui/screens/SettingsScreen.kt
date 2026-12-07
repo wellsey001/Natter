@@ -144,6 +144,37 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
                 }
             }
 
+            item { SectionHeader("Incoming calls") }
+            item {
+                Group {
+                    SwitchRow(
+                        "Full-screen incoming calls",
+                        "Calls take over the whole screen, even when you're using another app",
+                        s.fullScreenCalls
+                    ) { on -> SettingsStore.update { it.copy(fullScreenCalls = on) } }
+                    Divider()
+                    com.wellsey.natter.ui.components.GifPickerRow(
+                        com.wellsey.natter.data.CallGifs.DEFAULT, "Call GIF",
+                        "Pick a GIF to play behind incoming calls",
+                        "Plays for everyone without their own GIF. Set one for someone on their contact page."
+                    )
+                    val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+                    if (android.os.Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
+                        Divider()
+                        LinkRow("Allow full-screen calls", "Needed for calls to fill the screen when the phone is locked") {
+                            try {
+                                ctx.startActivity(
+                                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:${ctx.packageName}"))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                                openNotificationSettings(ctx)
+                            }
+                        }
+                    }
+                }
+            }
+
             item { SectionHeader("WhatsApp") }
             item {
                 Group {

@@ -1,5 +1,13 @@
 package com.wellsey.natter.calls
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.draggable
 import android.content.Intent
 import android.telecom.Call
 import android.telecom.CallAudioState
@@ -118,13 +126,22 @@ fun InCallScreen(onFinish: () -> Unit, onProximity: (Boolean) -> Unit) {
         val endedCall = ended
         val caller by rememberCaller(primary?.number ?: endedCall?.number ?: "")
         val photo = caller?.photoUri
-        // Callers with a photo get it full screen behind the call, like a contact poster.
-        if (photo != null) {
+        val ctx = LocalContext.current
+        val gifVersion by com.wellsey.natter.data.CallGifs.version.collectAsState()
+        // While it rings: the caller's own GIF, or the default one, fills the screen.
+        val gif = remember(caller?.lookupKey, gifVersion, primary?.isRinging) {
+            if (primary?.isRinging == true) com.wellsey.natter.data.CallGifs.forCaller(ctx, caller?.lookupKey) else null
+        }
+        if (gif != null) {
+            com.wellsey.natter.ui.components.GifView(gif, Modifier.fillMaxSize())
+            PhotoScrim(Modifier.fillMaxSize())
+        } else if (photo != null) {
+            // Callers with a photo get it full screen behind the call, like a contact poster.
             PosterImage(photo, Modifier.fillMaxSize())
             PhotoScrim(Modifier.fillMaxSize())
         }
         val theme = LocalNatter.current
-        CompositionLocalProvider(LocalNatter provides if (photo != null) theme.onPhoto() else theme) {
+        CompositionLocalProvider(LocalNatter provides if (photo != null || gif != null) theme.onPhoto() else theme) {
             when {
                 primary != null -> when {
                     primary.isRinging -> RingingView(primary, caller, calls)
@@ -280,10 +297,7 @@ private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
             }
         }
         Spacer(Modifier.height(36.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BigButton(Icons.Rounded.CallEnd, "Decline", Palette.Red) { CallManager.decline(call) }
-            BigButton(Icons.Rounded.Call, "Answer", Palette.Green, bounce = true) { CallManager.answer(call) }
-        }
+        SwipeToAnswer(onAnswer = { CallManager.answer(call) }, onDecline = { CallManager.decline(call) })
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -515,6 +529,93 @@ private fun EndedView(call: CallUi, caller: Caller?, onFinish: () -> Unit) {
         NoteDialog(Notes.keyFor(caller?.lookupKey, call.number), caller?.name ?: call.title) {
             noteOpen = false
             onFinish()
+        }
+    }
+}
+
+
+/**
+ * Slide right to answer, left to decline, so a call can't be picked up in your pocket.
+ * The handle nudges towards Answer every couple of seconds as a hint.
+ */
+@Composable
+private fun SwipeToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val offset = remember { androidx.compose.animation.core.Animatable(0f) }
+    var max by remember { mutableStateOf(1f) }
+    var done by remember { mutableStateOf(false) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val handle = 68.dp
+    // A gentle nudge to show which way to slide.
+    LaunchedEffect(Unit) {
+        while (!done) {
+            kotlinx.coroutines.delay(1800)
+            if (offset.value == 0f && !done) {
+                offset.animateTo(max * 0.14f, androidx.compose.animation.core.tween(260))
+                offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.4f))
+            }
+        }
+    }
+    val progress = (offset.value / max).coerceIn(-1f, 1f)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(handle + 12.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                when {
+                    progress > 0 -> Palette.Green.copy(alpha = 0.18f + 0.5f * progress)
+                    progress < 0 -> Palette.Red.copy(alpha = 0.18f + 0.5f * -progress)
+                    else -> Color.White.copy(alpha = 0.14f)
+                }
+            )
+            .onSizeChanged { max = ((it.width - with(density) { (handle + 12.dp).toPx() }) / 2f).coerceAtLeast(1f) }
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Answer") { onAnswer(); true },
+                    CustomAccessibilityAction("Decline") { onDecline(); true },
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CallEnd, null, tint = Palette.Red, modifier = Modifier.size(26.dp))
+            Text("Decline", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+            Spacer(Modifier.weight(1f))
+            Text("Answer", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, modifier = Modifier.padding(end = 6.dp))
+            Icon(Icons.Rounded.Call, null, tint = Palette.Green, modifier = Modifier.size(26.dp))
+        }
+        Box(
+            Modifier
+                .offset { androidx.compose.ui.unit.IntOffset(offset.value.toInt(), 0) }
+                .size(handle)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        progress > 0.05f -> Palette.Green
+                        progress < -0.05f -> Palette.Red
+                        else -> Color.White
+                    }
+                )
+                .draggable(
+                    orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                    state = androidx.compose.foundation.gestures.rememberDraggableState { d ->
+                        scope.launch { offset.snapTo((offset.value + d).coerceIn(-max, max)) }
+                    },
+                    onDragStopped = {
+                        when {
+                            offset.value > max * 0.6f -> { done = true; offset.animateTo(max); onAnswer() }
+                            offset.value < -max * 0.6f -> { done = true; offset.animateTo(-max); onDecline() }
+                            else -> offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.5f))
+                        }
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (progress < -0.05f) Icons.Rounded.CallEnd else Icons.Rounded.Call, "Slide right to answer, left to decline",
+                tint = if (progress > 0.05f || progress < -0.05f) Color.White else Color(0xFF1A1D29), modifier = Modifier.size(30.dp)
+            )
         }
     }
 }

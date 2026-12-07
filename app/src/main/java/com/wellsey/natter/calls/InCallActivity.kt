@@ -37,6 +37,20 @@ class InCallActivity : ComponentActivity() {
         }
     }
 
+    /** A volume button silences the ringing; the call (and its GIF) stays on screen. */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        if ((keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) &&
+            CallManager.state.value.any { it.isRinging }
+        ) {
+            try {
+                getSystemService(android.telecom.TelecomManager::class.java).silenceRinger()
+                return true
+            } catch (_: SecurityException) {
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)

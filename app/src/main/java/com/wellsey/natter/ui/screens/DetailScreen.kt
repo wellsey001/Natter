@@ -235,6 +235,19 @@ fun DetailScreen(
                 }
             }
 
+            contact?.let { c ->
+                item { SectionHeader("When they ring") }
+                item {
+                    Box(Modifier.fillMaxWidth().glass()) {
+                        com.wellsey.natter.ui.components.GifPickerRow(
+                            c.lookupKey, "Their call GIF",
+                            "Uses your default GIF. Pick one just for ${c.name.substringBefore(' ')}.",
+                            "Plays full screen when ${c.name.substringBefore(' ')} rings."
+                        )
+                    }
+                }
+            }
+
             item { SectionHeader("Notes") }
             item {
                 Box(Modifier.fillMaxWidth().glass().padding(16.dp)) {

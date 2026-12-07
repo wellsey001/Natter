@@ -13,6 +13,8 @@ data class NatterSettings(
     val noteAfterCalls: Boolean = true,
     val keypadVibration: Boolean = true,
     val countWhatsApp: Boolean = false,
+    /** Incoming calls take over the whole screen, even when you're using the phone. */
+    val fullScreenCalls: Boolean = true,
 )
 
 /** Natter's own settings, saved on the phone. */
@@ -34,6 +36,7 @@ object SettingsStore {
             noteAfterCalls = p.getBoolean("note_after_calls", d.noteAfterCalls),
             keypadVibration = p.getBoolean("keypad_vibration", d.keypadVibration),
             countWhatsApp = p.getBoolean("count_whatsapp", d.countWhatsApp),
+            fullScreenCalls = p.getBoolean("full_screen_calls", d.fullScreenCalls),
         )
     }
 
@@ -48,6 +51,7 @@ object SettingsStore {
             ?.putBoolean("note_after_calls", s.noteAfterCalls)
             ?.putBoolean("keypad_vibration", s.keypadVibration)
             ?.putBoolean("count_whatsapp", s.countWhatsApp)
+            ?.putBoolean("full_screen_calls", s.fullScreenCalls)
             ?.apply()
     }
 }

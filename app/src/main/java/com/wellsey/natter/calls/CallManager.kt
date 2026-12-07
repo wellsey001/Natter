@@ -95,8 +95,10 @@ object CallManager {
             }
         }
         val st = call.details.state
-        // Incoming calls open the call screen through their notification; outgoing ones open it straight away.
-        if (st != Call.STATE_RINGING && st != Call.STATE_SIMULATED_RINGING) InCallActivity.start(service)
+        // Outgoing calls open the call screen straight away. Incoming ones do too when full-screen calls
+        // are on (Android lets the default phone app do that); otherwise they pop up as a notification.
+        val ringing = st == Call.STATE_RINGING || st == Call.STATE_SIMULATED_RINGING
+        if (!ringing || com.wellsey.natter.data.SettingsStore.settings.value.fullScreenCalls) InCallActivity.start(service)
     }
 
     fun onRemoved(call: Call) {
