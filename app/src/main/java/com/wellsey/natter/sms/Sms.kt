@@ -23,7 +23,10 @@ object Sms {
     const val ACTION_SENT = "com.wellsey.natter.SMS_SENT"
     internal val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun isDefault(ctx: Context) = Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName
+    /** Asks Android's role list first (some phones, like ColorOS, report the old setting wrongly). */
+    fun isDefault(ctx: Context): Boolean =
+        runCatching { ctx.getSystemService(android.app.role.RoleManager::class.java)?.isRoleHeld(android.app.role.RoleManager.ROLE_SMS) == true }.getOrDefault(false) ||
+            Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName
     fun canRead(ctx: Context) = ctx.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
     fun manager(ctx: Context, subId: Int = SubscriptionManager.getDefaultSmsSubscriptionId()): SmsManager {
