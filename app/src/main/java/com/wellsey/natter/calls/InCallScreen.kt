@@ -77,6 +77,7 @@ import com.wellsey.natter.MainActivity
 import com.wellsey.natter.data.Caller
 import com.wellsey.natter.data.Notes
 import com.wellsey.natter.data.PhoneData
+import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.data.Spam
 import com.wellsey.natter.ui.components.Avatar
 import com.wellsey.natter.ui.components.DialKey
@@ -464,8 +465,9 @@ private fun EndedView(call: CallUi, onFinish: () -> Unit) {
     val caller by rememberCaller(call.number)
     var noteOpen by remember { mutableStateOf(false) }
     val connected = call.connectTime > 0 && call.endedAt > call.connectTime
+    val offerNote = connected && SettingsStore.settings.value.noteAfterCalls
     LaunchedEffect(Unit) {
-        delay(if (connected) 4000 else 1200)
+        delay(if (offerNote) 4000 else 1500)
         if (!noteOpen) onFinish()
     }
     val status = when {
@@ -479,7 +481,7 @@ private fun EndedView(call: CallUi, onFinish: () -> Unit) {
     ) {
         CallerHeader(call, caller, status)
         Spacer(Modifier.weight(1f))
-        if (connected) {
+        if (offerNote) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Add a note", color = Palette.OnAccent, fontWeight = FontWeight.SemiBold,

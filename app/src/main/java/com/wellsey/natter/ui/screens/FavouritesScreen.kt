@@ -23,13 +23,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.collectAsState
+import com.wellsey.natter.data.SettingsStore
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.wellsey.natter.ui.components.ThemePickerDialog
 import com.wellsey.natter.ui.components.Wordmark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -60,15 +61,20 @@ fun FavouritesScreen(
     byKey: Map<String, Contact>,
     isDefault: Boolean,
     onMakeDefault: () -> Unit,
+    onOpenSettings: () -> Unit,
     onCall: (String) -> Unit,
     onOpen: (DetailTarget) -> Unit,
 ) {
+    val settings by SettingsStore.settings.collectAsState()
     val favourites = remember(contacts) { contacts.filter { it.starred } }
     val stats = remember(calls, byKey) { PhoneData.natters(calls, byKey) }
-    val overdue = remember(contacts, stats) { PhoneData.overdue(contacts, stats) }
-    var themePicker by remember { mutableStateOf(false) }
-    if (themePicker) ThemePickerDialog { themePicker = false }
-    val top = remember(stats) { stats.values.filter { it.talkSeconds > 0 }.sortedByDescending { it.talkSeconds }.take(5) }
+    val overdue = remember(contacts, stats, settings.showOverdue, settings.overdueWeeks) {
+        if (settings.showOverdue) PhoneData.overdue(contacts, stats, settings.overdueWeeks * 7) else emptyList()
+    }
+    val top = remember(stats, settings.showTopNatters) {
+        if (!settings.showTopNatters) emptyList()
+        else stats.values.filter { it.talkSeconds > 0 }.sortedByDescending { it.talkSeconds }.take(5)
+    }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
@@ -77,8 +83,8 @@ fun FavouritesScreen(
         item {
             Row(verticalAlignment = Alignment.Top) {
                 Wordmark(Modifier.weight(1f))
-                IconButton(onClick = { themePicker = true }, modifier = Modifier.padding(top = 10.dp)) {
-                    Icon(Icons.Rounded.Palette, "Theme", tint = Palette.Dim)
+                IconButton(onClick = onOpenSettings, modifier = Modifier.padding(top = 10.dp)) {
+                    Icon(Icons.Rounded.Settings, "Settings", tint = Palette.Dim)
                 }
             }
         }

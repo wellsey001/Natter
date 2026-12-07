@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.wellsey.natter.calls.MissedCalls
+import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.data.Spam
 import com.wellsey.natter.data.SpamInfo
 import androidx.compose.material3.Icon
@@ -94,7 +95,8 @@ fun RecentsScreen(
     // Looking at Recents counts as seeing your missed calls.
     LaunchedEffect(calls) { MissedCalls.clear(ctx) }
     val marks by Spam.marks.collectAsState()
-    val spamByKey = remember(calls, byKey, marks) { Spam.evaluateAll(calls, byKey, marks) }
+    val settings by SettingsStore.settings.collectAsState()
+    val spamByKey = remember(calls, byKey, marks, settings.spamWarnings) { Spam.evaluateAll(calls, byKey, marks) }
     val rows = remember(calls, missedOnly) {
         val src = if (missedOnly) calls.filter { PhoneData.isMissed(it.type) } else calls
         val out = ArrayList<RecentRow>()

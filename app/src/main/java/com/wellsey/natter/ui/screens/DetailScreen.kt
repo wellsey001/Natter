@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
+import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.data.Spam
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -100,7 +101,8 @@ fun DetailScreen(
     LaunchedEffect(number) { blocked = withContext(Dispatchers.IO) { PhoneData.isBlocked(ctx, number) } }
     var menu by remember { mutableStateOf(false) }
     val marks by Spam.marks.collectAsState()
-    val spam = remember(contact, number, history, marks) {
+    val settings by SettingsStore.settings.collectAsState()
+    val spam = remember(contact, number, history, marks, settings.spamWarnings) {
         if (contact != null) null else Spam.evaluate(number, history, inContacts = false, marks = marks)
     }
     val markedSpam = numberKey(number) in marks.spam

@@ -76,6 +76,7 @@ object Spam {
         marks: SpamMarks = _marks.value,
         now: Long = System.currentTimeMillis(),
     ): SpamInfo? {
+        if (!SettingsStore.settings.value.spamWarnings) return null
         val key = numberKey(number)
         if (number.isBlank() || key.isEmpty() || inContacts || key in marks.notSpam) return null
         if (key in marks.spam) return SpamInfo("You marked this number as spam", true)

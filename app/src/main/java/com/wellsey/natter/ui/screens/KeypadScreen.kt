@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.wellsey.natter.calls.Dialer
 import com.wellsey.natter.data.CallEntry
 import com.wellsey.natter.data.Contact
+import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.data.T9
 import com.wellsey.natter.data.numberKey
 import com.wellsey.natter.ui.components.Avatar
@@ -127,7 +128,9 @@ fun KeypadScreen(
                         d, letters,
                         onPress = {
                             tones.start(d[0])
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (SettingsStore.settings.value.keypadVibration) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                         },
                         onRelease = { tones.stop() },
                         onTap = { onText(text + d) },

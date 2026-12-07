@@ -78,6 +78,7 @@ fun HomeScreen(
     var dialText by rememberSaveable { mutableStateOf("") }
     var detail by remember { mutableStateOf<DetailTarget?>(null) }
     var shownDetail by remember { mutableStateOf<DetailTarget?>(null) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(dialRequest) {
         if (dialRequest != null) {
@@ -92,8 +93,9 @@ fun HomeScreen(
             detail = null
         }
     }
-    BackHandler(enabled = detail != null) { detail = null }
-    BackHandler(enabled = detail == null && tab != HomeTab.Favourites) { tab = HomeTab.Favourites }
+    BackHandler(enabled = settingsOpen) { settingsOpen = false }
+    BackHandler(enabled = detail != null && !settingsOpen) { detail = null }
+    BackHandler(enabled = detail == null && !settingsOpen && tab != HomeTab.Favourites) { tab = HomeTab.Favourites }
 
     val onCall: (String) -> Unit = { Dialer.call(ctx, it) }
     val onOpen: (DetailTarget) -> Unit = {
@@ -108,7 +110,7 @@ fun HomeScreen(
             label = "tabs"
         ) { t ->
             when (t) {
-                HomeTab.Favourites -> FavouritesScreen(contacts, calls, byKey, isDefault, onMakeDefault, onCall, onOpen)
+                HomeTab.Favourites -> FavouritesScreen(contacts, calls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
                 HomeTab.Recents -> RecentsScreen(calls, byKey, onCall, onOpen)
                 HomeTab.Contacts -> ContactsScreen(contacts, onOpen)
                 HomeTab.Keypad -> KeypadScreen(dialText, { dialText = it }, contacts, calls, onCall)
@@ -124,6 +126,14 @@ fun HomeScreen(
             shownDetail?.let { d ->
                 DetailScreen(d, contacts, calls, byKey, vm, onBack = { detail = null }, onCall = onCall)
             }
+        }
+
+        AnimatedVisibility(
+            visible = settingsOpen,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+        ) {
+            SettingsScreen(isDefault = isDefault, onMakeDefault = onMakeDefault, onBack = { settingsOpen = false })
         }
     }
 }

@@ -1,0 +1,50 @@
+package com.wellsey.natter.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+data class NatterSettings(
+    val showOverdue: Boolean = true,
+    val overdueWeeks: Int = 2,
+    val showTopNatters: Boolean = true,
+    val spamWarnings: Boolean = true,
+    val noteAfterCalls: Boolean = true,
+    val keypadVibration: Boolean = true,
+)
+
+/** Natter's own settings, saved on the phone. */
+object SettingsStore {
+    private var prefs: SharedPreferences? = null
+    private val _settings = MutableStateFlow(NatterSettings())
+    val settings: StateFlow<NatterSettings> = _settings
+
+    fun init(ctx: Context) {
+        if (prefs != null) return
+        val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        prefs = p
+        val d = NatterSettings()
+        _settings.value = NatterSettings(
+            showOverdue = p.getBoolean("show_overdue", d.showOverdue),
+            overdueWeeks = p.getInt("overdue_weeks", d.overdueWeeks),
+            showTopNatters = p.getBoolean("show_top_natters", d.showTopNatters),
+            spamWarnings = p.getBoolean("spam_warnings", d.spamWarnings),
+            noteAfterCalls = p.getBoolean("note_after_calls", d.noteAfterCalls),
+            keypadVibration = p.getBoolean("keypad_vibration", d.keypadVibration),
+        )
+    }
+
+    fun update(change: (NatterSettings) -> NatterSettings) {
+        val s = change(_settings.value)
+        _settings.value = s
+        prefs?.edit()
+            ?.putBoolean("show_overdue", s.showOverdue)
+            ?.putInt("overdue_weeks", s.overdueWeeks)
+            ?.putBoolean("show_top_natters", s.showTopNatters)
+            ?.putBoolean("spam_warnings", s.spamWarnings)
+            ?.putBoolean("note_after_calls", s.noteAfterCalls)
+            ?.putBoolean("keypad_vibration", s.keypadVibration)
+            ?.apply()
+    }
+}

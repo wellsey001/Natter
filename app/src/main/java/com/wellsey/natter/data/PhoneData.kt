@@ -127,12 +127,17 @@ object PhoneData {
         return acc
     }
 
-    /** Favourites and regulars you haven't spoken to for two weeks or more, longest first. */
-    fun overdue(contacts: List<Contact>, stats: Map<Long, Natter>, now: Long = System.currentTimeMillis()): List<Pair<Contact, Long?>> =
+    /** Favourites and regulars you haven't spoken to for [days] or more, longest first. */
+    fun overdue(
+        contacts: List<Contact>,
+        stats: Map<Long, Natter>,
+        days: Int = 14,
+        now: Long = System.currentTimeMillis(),
+    ): List<Pair<Contact, Long?>> =
         contacts
             .filter { it.starred || (stats[it.id]?.calls ?: 0) >= 4 }
             .map { it to stats[it.id]?.lastCall }
-            .filter { (_, last) -> last == null || now - last >= 14 * DAY }
+            .filter { (_, last) -> last == null || now - last >= days * DAY }
             .sortedBy { it.second ?: 0L }
             .take(8)
 
