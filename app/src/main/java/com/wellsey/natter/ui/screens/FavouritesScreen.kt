@@ -23,7 +23,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.wellsey.natter.ui.components.ThemePickerDialog
+import com.wellsey.natter.ui.components.Wordmark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +49,6 @@ import com.wellsey.natter.data.PhoneData
 import com.wellsey.natter.ui.components.Avatar
 import com.wellsey.natter.ui.components.Hint
 import com.wellsey.natter.ui.components.Palette
-import com.wellsey.natter.ui.components.ScreenTitle
 import com.wellsey.natter.ui.components.SectionHeader
 import com.wellsey.natter.ui.components.glass
 import com.wellsey.natter.util.Fmt
@@ -60,13 +66,22 @@ fun FavouritesScreen(
     val favourites = remember(contacts) { contacts.filter { it.starred } }
     val stats = remember(calls, byKey) { PhoneData.natters(calls, byKey) }
     val overdue = remember(contacts, stats) { PhoneData.overdue(contacts, stats) }
+    var themePicker by remember { mutableStateOf(false) }
+    if (themePicker) ThemePickerDialog { themePicker = false }
     val top = remember(stats) { stats.values.filter { it.talkSeconds > 0 }.sortedByDescending { it.talkSeconds }.take(5) }
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 130.dp)
     ) {
-        item { ScreenTitle("Natter", "${Fmt.greeting()}! Who's up for a natter?") }
+        item {
+            Row(verticalAlignment = Alignment.Top) {
+                Wordmark(Modifier.weight(1f))
+                IconButton(onClick = { themePicker = true }, modifier = Modifier.padding(top = 10.dp)) {
+                    Icon(Icons.Rounded.Palette, "Theme", tint = Palette.Dim)
+                }
+            }
+        }
 
         if (!isDefault) item {
             Row(
@@ -81,7 +96,7 @@ fun FavouritesScreen(
                 Icon(Icons.Rounded.Phone, null, tint = Palette.Mint)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Make Natter your phone app", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Make Natter your phone app", color = Palette.Text, fontWeight = FontWeight.SemiBold)
                     Text("So calls ring in Natter instead of the stock dialer", color = Palette.Dim, fontSize = 13.sp)
                 }
             }
@@ -120,7 +135,7 @@ fun FavouritesScreen(
                         ) {
                             Avatar(c.name, c.photoUri, 56.dp)
                             Spacer(Modifier.height(8.dp))
-                            Text(c.name.substringBefore(' '), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(c.name.substringBefore(' '), color = Palette.Text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 if (last == null) "Never called" else Fmt.ago(last).replaceFirstChar { it.uppercase() },
                                 color = Palette.Dim, fontSize = 12.sp, maxLines = 1
@@ -152,7 +167,7 @@ fun FavouritesScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
-                        .glass(RoundedCornerShape(20.dp))
+                        .glass()
                         .clickable { onOpen(DetailTarget(n.contact, n.contact.primaryNumber ?: "")) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -161,10 +176,10 @@ fun FavouritesScreen(
                     Avatar(n.contact.name, n.contact.photoUri, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(n.contact.name, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(n.contact.name, color = Palette.Text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${n.calls} ${if (n.calls == 1) "call" else "calls"}", color = Palette.Dim, fontSize = 13.sp)
                     }
-                    Text(Fmt.duration(n.talkSeconds), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(Fmt.duration(n.talkSeconds), color = Palette.Text, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -184,7 +199,7 @@ private fun FavouriteTile(c: Contact, modifier: Modifier, onClick: () -> Unit, o
         Avatar(c.name, c.photoUri, 64.dp)
         Spacer(Modifier.height(6.dp))
         Text(
-            c.name.substringBefore(' '), color = Color.White, fontSize = 13.sp,
+            c.name.substringBefore(' '), color = Palette.Text, fontSize = 13.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis
         )
     }

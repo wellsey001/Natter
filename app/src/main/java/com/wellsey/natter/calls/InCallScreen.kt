@@ -151,7 +151,7 @@ private fun CallerHeader(call: CallUi, caller: Caller?, status: String, pulse: B
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            name, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
+            name, color = Palette.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         if (sub.isNotBlank()) Text(sub, color = Palette.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
@@ -214,7 +214,7 @@ private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
                 Modifier
                     .padding(top = 18.dp)
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(20.dp), fill = Palette.Amber.copy(alpha = 0.16f))
+                    .glass(fill = Palette.Amber.copy(alpha = 0.16f))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -255,7 +255,7 @@ private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
         ) {
             QUICK_REPLIES.forEach { msg ->
                 Text(
-                    msg, color = Color.White, fontSize = 14.sp,
+                    msg, color = Palette.Text, fontSize = 14.sp,
                     modifier = Modifier
                         .glass(RoundedCornerShape(50))
                         .clickable { CallManager.declineWithMessage(call, msg) }
@@ -296,14 +296,14 @@ private fun PickSimView(call: CallUi, caller: Caller?) {
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 10.dp)
-                        .glass(RoundedCornerShape(20.dp))
+                        .glass()
                         .clickable { CallManager.selectAccount(call, handle) }
                         .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Rounded.SimCard, null, tint = Palette.Mint)
                     Spacer(Modifier.width(14.dp))
-                    Text(label, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Text(label, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -346,7 +346,7 @@ private fun ActiveView(call: CallUi, caller: Caller?, all: List<CallUi>, audio: 
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (showKeypad) {
-            Text(caller?.name ?: call.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp))
+            Text(caller?.name ?: call.title, color = Palette.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp))
             Text(status, color = Palette.Dim, fontSize = 15.sp)
         } else {
             CallerHeader(call, caller, status)
@@ -357,12 +357,12 @@ private fun ActiveView(call: CallUi, caller: Caller?, all: List<CallUi>, audio: 
                 Modifier
                     .padding(top = 20.dp)
                     .fillMaxWidth()
-                    .glass(RoundedCornerShape(20.dp))
+                    .glass()
                     .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(other.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(other.title, color = Palette.Text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (other.state == Call.STATE_HOLDING) "On hold" else "Waiting", color = Palette.Dim, fontSize = 13.sp)
                 }
                 if (other.state == Call.STATE_HOLDING) {
@@ -443,7 +443,7 @@ private fun ActiveView(call: CallUi, caller: Caller?, all: List<CallUi>, audio: 
 private fun InCallKeypad(call: CallUi) {
     var typed by remember { mutableStateOf("") }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(typed, color = Color.White, fontSize = 28.sp, maxLines = 1, modifier = Modifier.height(40.dp))
+        Text(typed, color = Palette.Text, fontSize = 28.sp, maxLines = 1, modifier = Modifier.height(40.dp))
         KEYS.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                 row.forEach { (d, letters) ->
@@ -482,12 +482,12 @@ private fun EndedView(call: CallUi, onFinish: () -> Unit) {
         if (connected) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Add a note", color = Palette.Ink, fontWeight = FontWeight.SemiBold,
+                    "Add a note", color = Palette.OnAccent, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Mint)
                         .clickable { noteOpen = true }.padding(horizontal = 22.dp, vertical = 12.dp)
                 )
                 Text(
-                    "Done", color = Color.White, fontWeight = FontWeight.SemiBold,
+                    "Done", color = Palette.Text, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.glass(RoundedCornerShape(50))
                         .clickable { onFinish() }.padding(horizontal = 22.dp, vertical = 12.dp)
                 )

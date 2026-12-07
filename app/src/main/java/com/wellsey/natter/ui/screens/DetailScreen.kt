@@ -112,20 +112,20 @@ fun DetailScreen(
         ) {
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Color.White) }
+                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Palette.Text) }
                     Spacer(Modifier.weight(1f))
                     if (contact != null) {
                         IconButton(onClick = { vm.setStarred(contact, !contact.starred) }) {
                             Icon(
                                 if (contact.starred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                                 if (contact.starred) "Remove from favourites" else "Add to favourites",
-                                tint = if (contact.starred) Palette.Mint else Color.White
+                                tint = if (contact.starred) Palette.Mint else Palette.Text
                             )
                         }
                     }
                     if (number.isNotBlank()) {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Color.White) }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Palette.Text) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
                                     text = { Text(if (blocked) "Unblock number" else "Block number") },
@@ -161,7 +161,7 @@ fun DetailScreen(
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Avatar(name, contact?.photoUri, 112.dp)
                     Spacer(Modifier.height(14.dp))
-                    Text(name, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    Text(name, color = Palette.Text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                     val stats = if (connected.isEmpty()) "No natters yet"
                     else "${connected.size} ${if (connected.size == 1) "call" else "calls"} · ${Fmt.duration(talk)} · last ${Fmt.ago(connected.first().date)}"
                     Text(stats, color = Palette.Dim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
@@ -174,7 +174,7 @@ fun DetailScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 18.dp)
-                        .glass(RoundedCornerShape(20.dp), fill = Palette.Amber.copy(alpha = 0.14f))
+                        .glass(fill = Palette.Amber.copy(alpha = 0.14f))
                         .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -184,7 +184,7 @@ fun DetailScreen(
                         Text(spam.label, color = Palette.Amber, fontWeight = FontWeight.SemiBold)
                         Text(spam.reason, color = Palette.Dim, fontSize = 13.sp)
                     }
-                    TextButton(onClick = { Spam.notSpam(number) }) { Text("Not spam", color = Color.White) }
+                    TextButton(onClick = { Spam.notSpam(number) }) { Text("Not spam", color = Palette.Text) }
                 }
             }
 
@@ -207,14 +207,14 @@ fun DetailScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
-                            .glass(RoundedCornerShape(18.dp))
+                            .glass()
                             .clickable { onCall(n.number) }
                             .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(n.label, color = Palette.Dim, fontSize = 13.sp)
-                            Text(Fmt.pretty(n.number), color = Color.White, fontSize = 17.sp)
+                            Text(Fmt.pretty(n.number), color = Palette.Text, fontSize = 17.sp)
                         }
                         IconButton(onClick = { Dialer.message(ctx, n.number) }) {
                             Icon(Icons.Rounded.Sms, "Message", tint = Palette.Dim)
@@ -225,7 +225,7 @@ fun DetailScreen(
 
             item { SectionHeader("Notes") }
             item {
-                Box(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(16.dp)) {
+                Box(Modifier.fillMaxWidth().glass().padding(16.dp)) {
                     if (noteText.isEmpty()) {
                         Text(
                             "Birthdays, what you talked about, things to ask next time…",
@@ -238,7 +238,7 @@ fun DetailScreen(
                             noteText = it
                             Notes.set(noteKey, it)
                         },
-                        textStyle = TextStyle(color = Color.White, fontSize = 15.sp, lineHeight = 21.sp),
+                        textStyle = TextStyle(color = Palette.Text, fontSize = 15.sp, lineHeight = 21.sp),
                         cursorBrush = SolidColor(Palette.Mint),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
                     )
@@ -256,7 +256,7 @@ fun DetailScreen(
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(Fmt.whenFull(e.date), color = Color.White, fontSize = 15.sp)
+                            Text(Fmt.whenFull(e.date), color = Palette.Text, fontSize = 15.sp)
                             Text(callTypeLabel(e.type), color = Palette.Faint, fontSize = 13.sp)
                         }
                         if (e.duration > 0) Text(Fmt.duration(e.duration), color = Palette.Dim, fontSize = 14.sp)

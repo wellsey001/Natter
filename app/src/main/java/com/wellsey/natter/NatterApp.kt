@@ -4,12 +4,14 @@ import android.app.Application
 import com.wellsey.natter.calls.CallNotifier
 import com.wellsey.natter.data.Notes
 import com.wellsey.natter.data.Spam
+import com.wellsey.natter.ui.theme.ThemeStore
 
 class NatterApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notes.init(this)
         Spam.init(this)
+        ThemeStore.init(this)
         CallNotifier.createChannels(this)
     }
 }

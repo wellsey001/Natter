@@ -55,7 +55,7 @@ fun DialKey(
     val long by rememberUpdatedState(onLongPress)
     var pressed by remember { mutableStateOf(false) }
     val bg by animateColorAsState(
-        if (pressed) Color.White.copy(alpha = 0.30f) else Color.White.copy(alpha = 0.09f),
+        if (pressed) Palette.Wash.copy(alpha = 0.30f) else Palette.Wash.copy(alpha = 0.09f),
         animationSpec = tween(110), label = "key"
     )
     Column(
@@ -63,7 +63,7 @@ fun DialKey(
             .size(size)
             .clip(CircleShape)
             .background(bg)
-            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+            .border(1.dp, Palette.Wash.copy(alpha = 0.12f), CircleShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -80,7 +80,7 @@ fun DialKey(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(digit, color = Color.White, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Light)
+        Text(digit, color = Palette.Text, fontSize = (size.value * 0.38f).sp, fontWeight = FontWeight.Light)
         if (letters.isNotEmpty()) {
             Text(letters, color = Palette.Dim, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Medium)
         }

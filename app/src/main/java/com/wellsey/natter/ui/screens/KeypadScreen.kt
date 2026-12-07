@@ -80,7 +80,7 @@ fun KeypadScreen(
                     Modifier
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
-                        .glass(RoundedCornerShape(18.dp))
+                        .glass()
                         .clickable { onCall(n.number) }
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -88,7 +88,7 @@ fun KeypadScreen(
                     Avatar(c.name, c.photoUri, 36.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(c.name, color = Color.White, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(c.name, color = Palette.Text, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${n.label} · ${Fmt.pretty(n.number)}", color = Palette.Dim, fontSize = 13.sp, maxLines = 1)
                     }
                     Icon(Icons.Rounded.Call, "Call", tint = Palette.Green, modifier = Modifier.size(20.dp))
@@ -98,7 +98,7 @@ fun KeypadScreen(
 
         Text(
             if (text.isEmpty()) " " else Fmt.pretty(text),
-            color = Color.White,
+            color = Palette.Text,
             fontSize = if (text.length > 13) 28.sp else 36.sp,
             fontWeight = FontWeight.Light,
             maxLines = 1,

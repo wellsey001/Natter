@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wellsey.natter.R
 import com.wellsey.natter.ui.components.GlassBackground
+import com.wellsey.natter.ui.components.Wordmark
 import com.wellsey.natter.ui.components.Palette
 import com.wellsey.natter.ui.components.glass
 
@@ -50,15 +51,7 @@ fun SetupScreen(
             Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                Modifier.size(72.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Mint),
-                contentAlignment = Alignment.Center
-            ) {
-                // The app icon's "n", shown 1:1 so it matches the launcher icon
-                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(108.dp))
-            }
-            Spacer(Modifier.height(20.dp))
-            Text("Natter", color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
+            Wordmark(big = true, showGreeting = false)
             Text("A friendlier phone app.", color = Palette.Dim, fontSize = 17.sp)
             Spacer(Modifier.height(36.dp))
             Step(
@@ -90,21 +83,21 @@ private fun Step(n: Int, title: String, body: String, done: Boolean, action: Str
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(32.dp).clip(CircleShape).background(if (done) Palette.Mint else Color.White.copy(alpha = 0.12f)),
+            Modifier.size(32.dp).clip(CircleShape).background(if (done) Palette.Mint else Palette.Wash.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
-            if (done) Icon(Icons.Rounded.Check, null, tint = Palette.Ink, modifier = Modifier.size(18.dp))
-            else Text("$n", color = Color.White, fontWeight = FontWeight.SemiBold)
+            if (done) Icon(Icons.Rounded.Check, null, tint = Palette.OnAccent, modifier = Modifier.size(18.dp))
+            else Text("$n", color = Palette.Text, fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(title, color = Palette.Text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Text(body, color = Palette.Dim, fontSize = 13.sp)
         }
         if (!done) {
             Spacer(Modifier.width(10.dp))
             Text(
-                action, color = Palette.Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                action, color = Palette.OnAccent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Mint)
                     .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp)
             )

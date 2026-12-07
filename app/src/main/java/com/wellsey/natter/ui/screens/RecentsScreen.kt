@@ -132,10 +132,10 @@ fun RecentsScreen(
 
 @Composable
 private fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
-    val bg by animateColorAsState(if (on) Color.White.copy(alpha = 0.18f) else Color.Transparent, label = "chip")
+    val bg by animateColorAsState(if (on) Palette.Wash.copy(alpha = 0.18f) else Color.Transparent, label = "chip")
     Text(
         label,
-        color = if (on) Color.White else Palette.Dim,
+        color = if (on) Palette.Text else Palette.Dim,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier
@@ -176,7 +176,7 @@ private fun RecentItem(
         Column(Modifier.weight(1f)) {
             Text(
                 name + if (g.entries.size > 1) "  (${g.entries.size})" else "",
-                color = if (missed) Palette.Red else Color.White,
+                color = if (missed) Palette.Red else Palette.Text,
                 fontSize = 16.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )

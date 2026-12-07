@@ -96,7 +96,7 @@ fun ContactsScreen(contacts: List<Contact>, onOpen: (DetailTarget) -> Unit) {
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle("Contacts", "${contacts.size} people", Modifier.weight(1f))
             IconButton(onClick = { Dialer.addContact(ctx, null) }) {
-                Icon(Icons.Rounded.PersonAdd, "Add contact", tint = Color.White)
+                Icon(Icons.Rounded.PersonAdd, "Add contact", tint = Palette.Text)
             }
         }
         SearchField(query, { query = it }, "Search names or numbers")
@@ -141,7 +141,7 @@ private fun ContactItem(c: Contact, onClick: () -> Unit) {
         Avatar(c.name, c.photoUri, 42.dp)
         Spacer(Modifier.width(12.dp))
         Text(
-            c.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+            c.name, color = Palette.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
         if (c.starred) Icon(Icons.Rounded.Star, "Favourite", tint = Palette.Mint, modifier = Modifier.size(16.dp))

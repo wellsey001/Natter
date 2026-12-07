@@ -33,6 +33,7 @@ To go back to the stock phone app, open *Settings → Apps → Default apps → 
 
 | | |
 |---|---|
+| **Themes** | Tap the palette at the top of Favourites. Pick from Midnight, Daylight, Wallpaper colours (Material You), Bubbly (bright speech-bubble shapes), or Match system, which switches between Midnight and Daylight with your phone. |
 | **Favourites** | Your starred contacts as big avatars. Tap to ring, hold to open their page. *Overdue a natter* lists favourites and regulars you haven't called in two weeks or more. *Top natters this year* ranks people by talk time. |
 | **Recents** | Calls grouped by day, with back-to-back calls folded together. Missed calls in red, plus an All / Missed filter. Tap to ring back. |
 | **Contacts** | A to Z with a letter strip for jumping, and search by name or number. |

@@ -134,14 +134,14 @@ private fun BottomBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: 
         modifier
             .navigationBarsPadding()
             .padding(bottom = 12.dp)
-            .glass(RoundedCornerShape(32.dp), fill = Color(0xE6131A2C))
+            .glass(RoundedCornerShape(32.dp), fill = Palette.Bar)
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         HomeTab.entries.forEach { t ->
             val on = t == selected
-            val bg by animateColorAsState(if (on) Color.White.copy(alpha = 0.14f) else Color.Transparent, label = "tabBg")
-            val fg by animateColorAsState(if (on) Color.White else Palette.Faint, label = "tabFg")
+            val bg by animateColorAsState(if (on) Palette.Wash.copy(alpha = 0.14f) else Color.Transparent, label = "tabBg")
+            val fg by animateColorAsState(if (on) Palette.Text else Palette.Faint, label = "tabFg")
             Column(
                 Modifier
                     .clip(RoundedCornerShape(26.dp))

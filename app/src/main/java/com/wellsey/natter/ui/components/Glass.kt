@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -59,31 +60,49 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wellsey.natter.ui.theme.LocalNatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object Palette {
     val Green = Color(0xFF30D158)
     val Red = Color(0xFFFF453A)
-    val Mint = Color(0xFF34D399)
-    val Amber = Color(0xFFFFB020)
-    val Dim = Color(0xB3FFFFFF)
-    val Faint = Color(0x73FFFFFF)
-    val Ink = Color(0xFF0B1020)
+
+    // These follow the chosen theme.
+    val Mint: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.accent
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.onAccent
+    val Text: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.text
+    val Dim: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.dim
+    val Faint: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.faint
+    val Wash: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.wash
+    val Bar: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.bar
+    val Bg: Color @Composable @ReadOnlyComposable get() = LocalNatter.current.bg
+
+    /** Warning colour, darker on light themes so it stays readable. */
+    val Amber: Color @Composable @ReadOnlyComposable
+        get() = if (LocalNatter.current.isLight) Color(0xFFB45309) else Color(0xFFFFB020)
 }
 
-/** A frosted-glass panel: a light translucent fill with a soft top-lit edge. */
+/** Bubbly's speech-bubble corner: rounded everywhere except bottom-left. */
+val BubbleShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp)
+val BubbleAvatarShape = RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 50, bottomStartPercent = 14)
+
+/**
+ * A frosted-glass panel: a translucent fill with a soft top-lit edge.
+ * Leave [shape] out for a card; it becomes a speech bubble in the Bubbly theme.
+ */
+@Composable
 fun Modifier.glass(
-    shape: Shape = RoundedCornerShape(24.dp),
-    fill: Color = Color.White.copy(alpha = 0.08f),
-): Modifier = this
-    .clip(shape)
-    .background(fill)
-    .border(
-        1.dp,
-        Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))),
-        shape
-    )
+    shape: Shape? = null,
+    fill: Color = LocalNatter.current.card,
+): Modifier {
+    val t = LocalNatter.current
+    val s = shape ?: if (t.bubbly) BubbleShape else RoundedCornerShape(22.dp)
+    return this
+        .clip(s)
+        .background(fill)
+        .border(1.dp, Brush.verticalGradient(listOf(t.edgeTop, t.edgeBottom)), s)
+}
 
 /** Stops taps falling through an overlay to the screen underneath. */
 fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
@@ -92,9 +111,10 @@ fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     }
 }
 
-/** Deep navy with three slowly drifting colour glows behind the glass. */
+/** The theme's background with three slowly drifting colour glows behind the glass. */
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val theme = LocalNatter.current
     val t = rememberInfiniteTransition(label = "bg")
     val p by t.animateFloat(
         initialValue = 0f, targetValue = 1f,
@@ -104,16 +124,16 @@ fun GlassBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
     Box(
         modifier
             .fillMaxSize()
-            .background(Color(0xFF070B16))
+            .background(theme.bg)
             .drawBehind {
                 val w = size.width
                 val h = size.height
                 fun glow(c: Color, x: Float, y: Float, r: Float) {
                     drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), center = Offset(x, y), radius = r), radius = r, center = Offset(x, y))
                 }
-                glow(Color(0x5534D399), w * (0.05f + 0.35f * p), h * 0.12f, w * 0.85f)
-                glow(Color(0x4D8B5CF6), w * (1.0f - 0.3f * p), h * (0.45f + 0.1f * p), w * 0.9f)
-                glow(Color(0x4038BDF8), w * (0.25f + 0.25f * p), h * 0.95f, w * 0.9f)
+                glow(theme.glows[0], w * (0.05f + 0.35f * p), h * 0.12f, w * 0.85f)
+                glow(theme.glows[1], w * (1.0f - 0.3f * p), h * (0.45f + 0.1f * p), w * 0.9f)
+                glow(theme.glows[2], w * (0.25f + 0.25f * p), h * 0.95f, w * 0.9f)
             },
         content = content
     )
@@ -122,7 +142,7 @@ fun GlassBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
 @Composable
 fun ScreenTitle(title: String, subtitle: String?, modifier: Modifier = Modifier) {
     Column(modifier.padding(top = 8.dp, bottom = 12.dp)) {
-        Text(title, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Palette.Text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
         if (subtitle != null) Text(subtitle, color = Palette.Dim, fontSize = 15.sp)
     }
 }
@@ -141,7 +161,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp)).padding(16.dp)) {
+    Box(modifier.fillMaxWidth().glass().padding(16.dp)) {
         Text(text, color = Palette.Dim, fontSize = 14.sp)
     }
 }
@@ -182,8 +202,9 @@ fun Avatar(name: String, photoUri: String?, size: Dp, modifier: Modifier = Modif
         value = photoUri?.let { withContext(Dispatchers.IO) { Photos.load(ctx, it) } }
     }
     val (a, b) = avatarColours[Math.floorMod(name.hashCode(), avatarColours.size)]
+    val shape = if (LocalNatter.current.bubbly) BubbleAvatarShape else CircleShape
     Box(
-        modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(a, b))),
+        modifier.size(size).clip(shape).background(Brush.linearGradient(listOf(a, b))),
         contentAlignment = Alignment.Center
     ) {
         val p = photo
@@ -206,18 +227,18 @@ fun RoundAction(
     size: Dp = 70.dp,
     onClick: () -> Unit,
 ) {
-    val bg by animateColorAsState(if (active) Color.White else Color.White.copy(alpha = 0.10f), label = "action")
+    val bg by animateColorAsState(if (active) Palette.Text else Palette.Wash.copy(alpha = 0.10f), label = "action")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.alpha(if (enabled) 1f else 0.35f)) {
         Box(
             Modifier
                 .size(size)
                 .clip(CircleShape)
                 .background(bg)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                .border(1.dp, Palette.Wash.copy(alpha = 0.14f), CircleShape)
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, label, tint = if (active) Palette.Ink else Color.White, modifier = Modifier.size(28.dp))
+            Icon(icon, label, tint = if (active) Palette.Bg else Palette.Text, modifier = Modifier.size(28.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(label, fontSize = 12.sp, color = Palette.Dim)
@@ -238,7 +259,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
                 value = value,
                 onValueChange = onChange,
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                textStyle = TextStyle(color = Palette.Text, fontSize = 16.sp),
                 cursorBrush = SolidColor(Palette.Mint),
                 modifier = Modifier.fillMaxWidth()
             )
