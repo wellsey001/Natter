@@ -8,9 +8,16 @@ import android.telecom.InCallService
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
+import com.wellsey.natter.data.Spam
+import com.wellsey.natter.data.SpamInfo
 import com.wellsey.natter.util.Fmt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** A snapshot of one call, so the UI redraws whenever anything about it changes. */
 data class CallUi(
@@ -23,6 +30,7 @@ data class CallUi(
     val canHold: Boolean,
     val accounts: List<PhoneAccountHandle>,
     val disconnectLabel: String?,
+    val spam: SpamInfo? = null,
     val endedAt: Long = 0,
 ) {
     val title: String
@@ -53,6 +61,9 @@ object CallManager {
     @SuppressLint("StaticFieldLeak")
     private var appContext: Context? = null
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val spamByCall = HashMap<Call, SpamInfo>()
+
     private val callback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             publish()
@@ -71,6 +82,18 @@ object CallManager {
         _ended.value = null
         service.callAudioState?.let { _audio.value = it }
         publish()
+        // Check the number against your call history in the background, then update the screen and notification.
+        val number = call.details.handle?.schemeSpecificPart ?: ""
+        val ctx = service.applicationContext
+        if (number.isNotBlank()) {
+            scope.launch {
+                val s = withContext(Dispatchers.IO) { Spam.check(ctx, number) }
+                if (s != null && call in calls) {
+                    spamByCall[call] = s
+                    publish()
+                }
+            }
+        }
         val st = call.details.state
         // Incoming calls open the call screen through their notification; outgoing ones open it straight away.
         if (st != Call.STATE_RINGING && st != Call.STATE_SIMULATED_RINGING) InCallActivity.start(service)
@@ -80,6 +103,7 @@ object CallManager {
         call.unregisterCallback(callback)
         val last = snapshot(call).copy(endedAt = System.currentTimeMillis())
         calls.remove(call)
+        spamByCall.remove(call)
         if (calls.isEmpty()) _ended.value = last
         publish()
     }
@@ -109,6 +133,7 @@ object CallManager {
             canHold = d.can(Call.Details.CAPABILITY_HOLD),
             accounts = accountsFor(call),
             disconnectLabel = d.disconnectCause?.label?.toString(),
+            spam = spamByCall[call],
         )
     }
 

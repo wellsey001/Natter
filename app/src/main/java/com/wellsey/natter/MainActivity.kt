@@ -25,7 +25,12 @@ import com.wellsey.natter.ui.theme.NatterTheme
 data class DialRequest(val number: String, val id: Long = System.nanoTime())
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_RECENTS = "com.wellsey.natter.OPEN_RECENTS"
+    }
+
     private val vm: PhoneViewModel by viewModels()
+    private var recentsRequest by mutableStateOf<Long?>(null)
     private var isDefault by mutableStateOf(false)
     private var hasPerms by mutableStateOf(false)
     private var skippedDefault by mutableStateOf(false)
@@ -62,7 +67,13 @@ class MainActivity : ComponentActivity() {
                         onOpenSettings = ::openDefaultAppsSettings,
                     )
                 } else {
-                    HomeScreen(vm = vm, isDefault = isDefault, dialRequest = dialRequest, onMakeDefault = ::requestRole)
+                    HomeScreen(
+                        vm = vm,
+                        isDefault = isDefault,
+                        dialRequest = dialRequest,
+                        recentsRequest = recentsRequest,
+                        onMakeDefault = ::requestRole,
+                    )
                 }
             }
         }
@@ -82,6 +93,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(i: Intent?) {
         if (i == null) return
+        if (i.getBooleanExtra(EXTRA_OPEN_RECENTS, false)) {
+            recentsRequest = System.nanoTime()
+            return
+        }
         if (i.action == Intent.ACTION_DIAL || i.action == Intent.ACTION_VIEW) {
             val number = if (i.data?.scheme == "tel") i.data?.schemeSpecificPart ?: "" else ""
             dialRequest = DialRequest(number)

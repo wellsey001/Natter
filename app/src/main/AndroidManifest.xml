@@ -86,5 +86,14 @@
         <receiver
             android:name=".calls.CallActionReceiver"
             android:exported="false" />
+
+        <!-- Android sends missed calls here (instead of showing its own notification) while Natter is the default phone app -->
+        <receiver
+            android:name=".calls.MissedCallReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.action.SHOW_MISSED_CALLS_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

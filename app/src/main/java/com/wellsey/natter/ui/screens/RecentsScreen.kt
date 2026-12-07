@@ -23,6 +23,13 @@ import androidx.compose.material.icons.rounded.CallMissed
 import androidx.compose.material.icons.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Voicemail
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import com.wellsey.natter.calls.MissedCalls
+import com.wellsey.natter.data.Spam
+import com.wellsey.natter.data.SpamInfo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -82,7 +89,12 @@ fun RecentsScreen(
     onCall: (String) -> Unit,
     onOpen: (DetailTarget) -> Unit,
 ) {
+    val ctx = LocalContext.current
     var missedOnly by rememberSaveable { mutableStateOf(false) }
+    // Looking at Recents counts as seeing your missed calls.
+    LaunchedEffect(calls) { MissedCalls.clear(ctx) }
+    val marks by Spam.marks.collectAsState()
+    val spamByKey = remember(calls, byKey, marks) { Spam.evaluateAll(calls, byKey, marks) }
     val rows = remember(calls, missedOnly) {
         val src = if (missedOnly) calls.filter { PhoneData.isMissed(it.type) } else calls
         val out = ArrayList<RecentRow>()
@@ -111,7 +123,7 @@ fun RecentsScreen(
             items(rows.size) { i ->
                 when (val r = rows[i]) {
                     is RecentRow.Header -> SectionHeader(r.label)
-                    is RecentRow.Item -> RecentItem(r.group, byKey[r.group.key], onCall, onOpen)
+                    is RecentRow.Item -> RecentItem(r.group, byKey[r.group.key], spamByKey[r.group.key], onCall, onOpen)
                 }
             }
         }
@@ -135,7 +147,13 @@ private fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecentItem(g: RecentGroup, contact: Contact?, onCall: (String) -> Unit, onOpen: (DetailTarget) -> Unit) {
+private fun RecentItem(
+    g: RecentGroup,
+    contact: Contact?,
+    spam: SpamInfo?,
+    onCall: (String) -> Unit,
+    onOpen: (DetailTarget) -> Unit,
+) {
     val e = g.latest
     val missed = PhoneData.isMissed(e.type)
     val name = when {
@@ -169,7 +187,13 @@ private fun RecentItem(g: RecentGroup, contact: Contact?, onCall: (String) -> Un
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text(label, color = Palette.Faint, fontSize = 13.sp, maxLines = 1)
+                if (spam != null) {
+                    Icon(Icons.Rounded.Warning, null, tint = Palette.Amber, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(spam.label, color = Palette.Amber, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                } else {
+                    Text(label, color = Palette.Faint, fontSize = 13.sp, maxLines = 1)
+                }
             }
         }
         Text(Fmt.whenShort(e.date), color = Palette.Faint, fontSize = 13.sp)

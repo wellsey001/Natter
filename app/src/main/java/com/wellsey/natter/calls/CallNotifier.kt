@@ -36,6 +36,9 @@ object CallNotifier {
                 enableVibration(false)
             }
         )
+        nm.createNotificationChannel(
+            NotificationChannel(MissedCalls.CHANNEL, "Missed calls", NotificationManager.IMPORTANCE_DEFAULT)
+        )
     }
 
     fun update(ctx: Context, calls: List<CallUi>) {
@@ -66,7 +69,7 @@ object CallNotifier {
             .setSmallIcon(R.drawable.ic_stat_call)
             .setColor(0xFF34D399.toInt())
             .setContentTitle(c.title)
-            .setContentText("Incoming call")
+            .setContentText(c.spam?.let { "${it.label} · Incoming call" } ?: "Incoming call")
             .setCategory(Notification.CATEGORY_CALL)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -74,7 +77,9 @@ object CallNotifier {
             .setFullScreenIntent(open, true)
         return try {
             val person = Person.Builder().setName(c.title).setImportant(true).build()
-            builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer)).build()
+            val style = Notification.CallStyle.forIncomingCall(person, decline, answer)
+            c.spam?.let { style.setVerificationText("${it.label}: ${it.reason}") }
+            builder.setStyle(style).build()
         } catch (e: Exception) {
             builder.setStyle(null)
                 .addAction(Notification.Action.Builder(null, "Decline", decline).build())

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.SwapCalls
 import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -76,6 +77,7 @@ import com.wellsey.natter.MainActivity
 import com.wellsey.natter.data.Caller
 import com.wellsey.natter.data.Notes
 import com.wellsey.natter.data.PhoneData
+import com.wellsey.natter.data.Spam
 import com.wellsey.natter.ui.components.Avatar
 import com.wellsey.natter.ui.components.DialKey
 import com.wellsey.natter.ui.components.GlassBackground
@@ -199,13 +201,48 @@ private fun BigButton(icon: ImageVector, label: String, colour: Color, bounce: B
 
 @Composable
 private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
+    val ctx = LocalContext.current
     val waiting = all.any { it.call != call.call && it.state == Call.STATE_ACTIVE }
+    val spam = call.spam
     Column(
         Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CallerHeader(call, caller, if (waiting) "Call waiting" else "Incoming call", pulse = true)
+        CallerHeader(call, caller, if (waiting) "Call waiting" else "Incoming call", pulse = spam == null)
+        if (spam != null) {
+            Row(
+                Modifier
+                    .padding(top = 18.dp)
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(20.dp), fill = Palette.Amber.copy(alpha = 0.16f))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Warning, null, tint = Palette.Amber)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(spam.label, color = Palette.Amber, fontWeight = FontWeight.SemiBold)
+                    Text(spam.reason, color = Palette.Dim, fontSize = 13.sp)
+                }
+            }
+        }
         Spacer(Modifier.weight(1f))
+        if (caller == null && call.number.isNotBlank() && !call.restricted) {
+            Text(
+                "Decline and block",
+                color = if (spam != null) Palette.Amber else Palette.Dim,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable {
+                        CallManager.decline(call)
+                        val blocked = Spam.mark(ctx, call.number)
+                        Dialer.toast(ctx, if (blocked) "Blocked and marked as spam" else "Marked as spam")
+                    }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+            Spacer(Modifier.height(10.dp))
+        }
         if (waiting) {
             Text("Answering puts your current call on hold", color = Palette.Dim, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))

@@ -38,6 +38,8 @@ To go back to the stock phone app, open *Settings → Apps → Default apps → 
 | **Contacts** | A to Z with a letter strip for jumping, and search by name or number. |
 | **Keypad** | Smart search as you type (5-3-6 finds "Jen"), dial tones, long-press 0 for +, long-press 1 for voicemail. Tap call with nothing typed to bring back the last number you rang. |
 | **Contact page** | Call, message or edit; every number; your notes; call history; total talk time; favourite star; block or unblock. |
+| **Missed calls** | Natter's own notification with **Call back** and **Text**, or **Block** for likely spam. Several missed calls stack into one list. Opening Recents clears it. |
+| **Spam warnings** | Worked out on your phone from your call history, with no online lookups. Unknown numbers that keep ringing without you ever answering are flagged *Likely spam*. Premium-rate 09, pricey 087, 070 and international numbers you've never rung are flagged *Be careful*. You'll see warnings on the incoming call screen, in Recents and on the number's page. One tap declines and blocks, and you can mark or unmark spam yourself. Contacts and anyone you've spoken to are never flagged. |
 | **Call screen** | Incoming calls with Answer / Decline and quick text replies. During a call: mute, keypad, speaker or Bluetooth, hold, add a call, swap between calls, and notes. The screen turns off at your ear. Dual-SIM phones get a SIM picker. |
 
 ## Building

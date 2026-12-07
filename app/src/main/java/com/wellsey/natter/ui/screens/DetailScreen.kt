@@ -29,6 +29,10 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import com.wellsey.natter.data.Spam
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -95,6 +99,11 @@ fun DetailScreen(
     var blocked by remember(number) { mutableStateOf(false) }
     LaunchedEffect(number) { blocked = withContext(Dispatchers.IO) { PhoneData.isBlocked(ctx, number) } }
     var menu by remember { mutableStateOf(false) }
+    val marks by Spam.marks.collectAsState()
+    val spam = remember(contact, number, history, marks) {
+        if (contact != null) null else Spam.evaluate(number, history, inContacts = false, marks = marks)
+    }
+    val markedSpam = numberKey(number) in marks.spam
 
     GlassBackground(Modifier.blockTouches()) {
         LazyColumn(
@@ -128,6 +137,20 @@ fun DetailScreen(
                                         else Dialer.toast(ctx, "Blocking only works when Natter is your phone app")
                                     }
                                 )
+                                if (contact == null) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (markedSpam) "Not spam" else "Mark as spam") },
+                                        leadingIcon = { Icon(Icons.Rounded.Warning, null) },
+                                        onClick = {
+                                            menu = false
+                                            if (markedSpam) {
+                                                Spam.notSpam(number)
+                                            } else {
+                                                if (Spam.mark(ctx, number)) blocked = true
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -143,6 +166,25 @@ fun DetailScreen(
                     else "${connected.size} ${if (connected.size == 1) "call" else "calls"} · ${Fmt.duration(talk)} · last ${Fmt.ago(connected.first().date)}"
                     Text(stats, color = Palette.Dim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                     if (blocked) Text("Blocked", color = Palette.Red, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+
+            if (spam != null) item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp)
+                        .glass(RoundedCornerShape(20.dp), fill = Palette.Amber.copy(alpha = 0.14f))
+                        .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Warning, null, tint = Palette.Amber)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(spam.label, color = Palette.Amber, fontWeight = FontWeight.SemiBold)
+                        Text(spam.reason, color = Palette.Dim, fontSize = 13.sp)
+                    }
+                    TextButton(onClick = { Spam.notSpam(number) }) { Text("Not spam", color = Color.White) }
                 }
             }
 

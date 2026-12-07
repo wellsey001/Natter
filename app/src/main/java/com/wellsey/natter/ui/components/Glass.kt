@@ -66,6 +66,7 @@ object Palette {
     val Green = Color(0xFF30D158)
     val Red = Color(0xFFFF453A)
     val Mint = Color(0xFF34D399)
+    val Amber = Color(0xFFFFB020)
     val Dim = Color(0xB3FFFFFF)
     val Faint = Color(0x73FFFFFF)
     val Ink = Color(0xFF0B1020)

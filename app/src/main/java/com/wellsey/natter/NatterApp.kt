@@ -3,11 +3,13 @@ package com.wellsey.natter
 import android.app.Application
 import com.wellsey.natter.calls.CallNotifier
 import com.wellsey.natter.data.Notes
+import com.wellsey.natter.data.Spam
 
 class NatterApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Notes.init(this)
+        Spam.init(this)
         CallNotifier.createChannels(this)
     }
 }

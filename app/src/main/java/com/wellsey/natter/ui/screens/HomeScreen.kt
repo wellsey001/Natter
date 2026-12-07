@@ -63,7 +63,13 @@ enum class HomeTab(val label: String, val icon: ImageVector) {
 data class DetailTarget(val contact: Contact?, val number: String)
 
 @Composable
-fun HomeScreen(vm: PhoneViewModel, isDefault: Boolean, dialRequest: DialRequest?, onMakeDefault: () -> Unit) {
+fun HomeScreen(
+    vm: PhoneViewModel,
+    isDefault: Boolean,
+    dialRequest: DialRequest?,
+    recentsRequest: Long?,
+    onMakeDefault: () -> Unit,
+) {
     val ctx = LocalContext.current
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val calls by vm.calls.collectAsStateWithLifecycle()
@@ -77,6 +83,12 @@ fun HomeScreen(vm: PhoneViewModel, isDefault: Boolean, dialRequest: DialRequest?
         if (dialRequest != null) {
             dialText = dialRequest.number
             tab = HomeTab.Keypad
+            detail = null
+        }
+    }
+    LaunchedEffect(recentsRequest) {
+        if (recentsRequest != null) {
+            tab = HomeTab.Recents
             detail = null
         }
     }
