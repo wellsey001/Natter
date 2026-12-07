@@ -34,6 +34,7 @@ To go back to the stock phone app, open *Settings → Apps → Default apps → 
 | | |
 |---|---|
 | **Settings** | Tap the gear at the top of Favourites. Turn *Overdue a natter* on or off and choose how many weeks count as overdue (1 to 4). You can also hide *Top natters*, switch off spam warnings, the after-call note button or keypad vibration, and jump to blocked numbers, notification settings or the default phone app. |
+| **WhatsApp calls** | Optional, in Settings. With notification access, Natter times your WhatsApp calls from WhatsApp's "ongoing call" notification. It adds them to Top natters, Overdue, and each contact's talk time and history. WhatsApp doesn't share past calls, so only calls from when you turn this on are counted. Calls are matched to contacts by name, Natter only reads WhatsApp's call notifications, and nothing leaves your phone. |
 | **Themes** | In Settings, pick from Midnight, Daylight, Wallpaper colours (Material You), Bubbly (bright speech-bubble shapes), or Match system, which switches between Midnight and Daylight with your phone. |
 | **Favourites** | Your starred contacts as big avatars. Tap to ring, hold to open their page. *Overdue a natter* lists favourites and regulars you haven't called in two weeks or more. *Top natters this year* ranks people by talk time. |
 | **Recents** | Calls grouped by day, with back-to-back calls folded together. Missed calls in red, plus an All / Missed filter. Tap to ring back. |

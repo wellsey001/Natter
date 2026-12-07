@@ -23,6 +23,9 @@ import androidx.compose.material.icons.rounded.CallMissed
 import androidx.compose.material.icons.rounded.CallReceived
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Voicemail
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Videocam
+import com.wellsey.natter.data.WhatsAppCalls
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -71,6 +74,8 @@ fun callTypeIcon(type: Int): ImageVector = when (type) {
     CallLog.Calls.MISSED_TYPE -> Icons.Rounded.CallMissed
     CallLog.Calls.REJECTED_TYPE, CallLog.Calls.BLOCKED_TYPE -> Icons.Rounded.Block
     CallLog.Calls.VOICEMAIL_TYPE -> Icons.Rounded.Voicemail
+    WhatsAppCalls.VOICE_TYPE -> Icons.Rounded.Forum
+    WhatsAppCalls.VIDEO_TYPE -> Icons.Rounded.Videocam
     else -> Icons.Rounded.CallReceived
 }
 
@@ -80,6 +85,8 @@ fun callTypeLabel(type: Int): String = when (type) {
     CallLog.Calls.REJECTED_TYPE -> "Declined"
     CallLog.Calls.BLOCKED_TYPE -> "Blocked"
     CallLog.Calls.VOICEMAIL_TYPE -> "Voicemail"
+    WhatsAppCalls.VOICE_TYPE -> "WhatsApp call"
+    WhatsAppCalls.VIDEO_TYPE -> "WhatsApp video call"
     else -> "Incoming"
 }
 

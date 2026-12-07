@@ -47,6 +47,9 @@ import com.wellsey.natter.DialRequest
 import com.wellsey.natter.calls.Dialer
 import com.wellsey.natter.data.Contact
 import com.wellsey.natter.data.PhoneData
+import com.wellsey.natter.data.SettingsStore
+import com.wellsey.natter.data.WhatsAppCalls
+import androidx.compose.runtime.collectAsState
 import com.wellsey.natter.ui.PhoneViewModel
 import com.wellsey.natter.ui.components.GlassBackground
 import com.wellsey.natter.ui.components.Palette
@@ -74,6 +77,12 @@ fun HomeScreen(
     val contacts by vm.contacts.collectAsStateWithLifecycle()
     val calls by vm.calls.collectAsStateWithLifecycle()
     val byKey = remember(contacts) { PhoneData.indexByNumber(contacts) }
+    val settings by SettingsStore.settings.collectAsState()
+    val waCalls by WhatsAppCalls.calls.collectAsState()
+    // Phone calls plus WhatsApp calls, for Favourites stats and contact pages (Recents stays phone-only).
+    val allCalls = remember(calls, contacts, waCalls, settings.countWhatsApp) {
+        if (settings.countWhatsApp) WhatsAppCalls.merge(calls, contacts, waCalls) else calls
+    }
     var tab by rememberSaveable { mutableStateOf(HomeTab.Favourites) }
     var dialText by rememberSaveable { mutableStateOf("") }
     var detail by remember { mutableStateOf<DetailTarget?>(null) }
@@ -110,7 +119,7 @@ fun HomeScreen(
             label = "tabs"
         ) { t ->
             when (t) {
-                HomeTab.Favourites -> FavouritesScreen(contacts, calls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
+                HomeTab.Favourites -> FavouritesScreen(contacts, allCalls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
                 HomeTab.Recents -> RecentsScreen(calls, byKey, onCall, onOpen)
                 HomeTab.Contacts -> ContactsScreen(contacts, onOpen)
                 HomeTab.Keypad -> KeypadScreen(dialText, { dialText = it }, contacts, calls, onCall)
@@ -124,7 +133,7 @@ fun HomeScreen(
             exit = slideOutHorizontally { it } + fadeOut(),
         ) {
             shownDetail?.let { d ->
-                DetailScreen(d, contacts, calls, byKey, vm, onBack = { detail = null }, onCall = onCall)
+                DetailScreen(d, contacts, allCalls, byKey, vm, onBack = { detail = null }, onCall = onCall)
             }
         }
 

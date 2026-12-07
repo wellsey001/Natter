@@ -12,6 +12,7 @@ data class NatterSettings(
     val spamWarnings: Boolean = true,
     val noteAfterCalls: Boolean = true,
     val keypadVibration: Boolean = true,
+    val countWhatsApp: Boolean = false,
 )
 
 /** Natter's own settings, saved on the phone. */
@@ -32,6 +33,7 @@ object SettingsStore {
             spamWarnings = p.getBoolean("spam_warnings", d.spamWarnings),
             noteAfterCalls = p.getBoolean("note_after_calls", d.noteAfterCalls),
             keypadVibration = p.getBoolean("keypad_vibration", d.keypadVibration),
+            countWhatsApp = p.getBoolean("count_whatsapp", d.countWhatsApp),
         )
     }
 
@@ -45,6 +47,7 @@ object SettingsStore {
             ?.putBoolean("spam_warnings", s.spamWarnings)
             ?.putBoolean("note_after_calls", s.noteAfterCalls)
             ?.putBoolean("keypad_vibration", s.keypadVibration)
+            ?.putBoolean("count_whatsapp", s.countWhatsApp)
             ?.apply()
     }
 }

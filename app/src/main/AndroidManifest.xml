@@ -87,6 +87,17 @@
             android:name=".calls.CallActionReceiver"
             android:exported="false" />
 
+        <!-- Times WhatsApp calls from WhatsApp's call notification (only if you turn it on in Settings) -->
+        <service
+            android:name=".calls.WhatsAppCallListener"
+            android:exported="true"
+            android:label="Natter: count WhatsApp calls"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Android sends missed calls here (instead of showing its own notification) while Natter is the default phone app -->
         <receiver
             android:name=".calls.MissedCallReceiver"

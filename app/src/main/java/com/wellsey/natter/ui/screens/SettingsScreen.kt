@@ -1,5 +1,6 @@
 package com.wellsey.natter.ui.screens
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -45,7 +46,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wellsey.natter.calls.Dialer
+import com.wellsey.natter.calls.WhatsAppCallListener
+import com.wellsey.natter.data.WhatsAppCalls
 import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.ui.components.GlassBackground
 import com.wellsey.natter.ui.components.Palette
@@ -62,6 +67,9 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
     val s by SettingsStore.settings.collectAsState()
     val theme by ThemeStore.choice.collectAsState()
     var themePicker by remember { mutableStateOf(false) }
+    val waCalls by WhatsAppCalls.calls.collectAsState()
+    var waAccess by remember { mutableStateOf(WhatsAppCalls.hasAccess(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { waAccess = WhatsAppCalls.hasAccess(ctx) }
     if (themePicker) ThemePickerDialog { themePicker = false }
 
     GlassBackground(Modifier.blockTouches()) {
@@ -133,6 +141,28 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
                         "A little buzz when you tap a key",
                         s.keypadVibration
                     ) { on -> SettingsStore.update { it.copy(keypadVibration = on) } }
+                }
+            }
+
+            item { SectionHeader("WhatsApp") }
+            item {
+                Group {
+                    SwitchRow(
+                        "Count WhatsApp calls",
+                        when {
+                            !s.countWhatsApp -> "Add WhatsApp calls to Top natters and Overdue. Only counts calls from now on."
+                            !waAccess -> "Needs notification access. Tap here to allow it."
+                            else -> "On · ${waCalls.size} WhatsApp ${if (waCalls.size == 1) "call" else "calls"} counted so far"
+                        },
+                        s.countWhatsApp
+                    ) { on ->
+                        SettingsStore.update { it.copy(countWhatsApp = on) }
+                        if (on && !waAccess) openListenerSettings(ctx)
+                    }
+                    if (s.countWhatsApp && !waAccess) {
+                        Divider()
+                        LinkRow("Allow notification access", "Natter only reads WhatsApp's call notifications") { openListenerSettings(ctx) }
+                    }
                 }
             }
 
@@ -220,6 +250,23 @@ private fun Chip(label: String, on: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
         Text(label, color = if (on) Palette.OnAccent else Palette.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+private fun openListenerSettings(ctx: Context) {
+    try {
+        ctx.startActivity(
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                ComponentName(ctx, WhatsAppCallListener::class.java).flattenToString()
+            )
+        )
+    } catch (e: Exception) {
+        try {
+            ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (_: Exception) {
+            Dialer.toast(ctx, "Couldn't open notification access settings")
+        }
     }
 }
 
