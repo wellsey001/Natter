@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Natter icon: a speech bubble with a phone handset. 108dp adaptive foreground. -->
+<!-- Natter icon: a bold lowercase "n" with sound waves. 108dp adaptive layer. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FF34D399"
-        android:pathData="M54,28 C69.5,28 82,38.7 82,52 C82,65.3 69.5,76 54,76 C50.6,76 47.4,75.5 44.4,74.6 L31,81 L34.6,69.4 C29.3,65 26,58.8 26,52 C26,38.7 38.5,28 54,28 Z" />
-    <group android:translateX="42" android:translateY="40">
-        <path android:fillColor="#FF0E1A2B" android:pathData="M20.01,15.38c-1.23,0 -2.42,-0.2 -3.53,-0.56 -0.35,-0.12 -0.74,-0.03 -1.01,0.24l-1.57,1.97c-2.83,-1.35 -5.48,-3.9 -6.89,-6.83l1.95,-1.66c0.27,-0.28 0.35,-0.67 0.24,-1.02 -0.37,-1.11 -0.56,-2.3 -0.56,-3.53 0,-0.54 -0.45,-0.99 -0.99,-0.99H4.19C3.65,3 3,3.24 3,3.99 3,13.28 10.73,21 20.01,21c0.71,0 0.99,-0.63 0.99,-1.18v-3.45c0,-0.54 -0.45,-0.99 -0.99,-0.99z" />
+    <group android:translateX="-5" android:translateY="1">
+        <path android:strokeColor="#FF0E1A2B" android:strokeWidth="12" android:strokeLineCap="round"
+            android:pathData="M43,70 V52 A11,11 0 0 1 65,52 V70" />
+        <path android:strokeColor="#FF0E1A2B" android:strokeWidth="3.5" android:strokeLineCap="round"
+            android:pathData="M69,38 A6,6 0 0 1 74,43" />
+        <path android:strokeColor="#FF0E1A2B" android:strokeWidth="3.5" android:strokeLineCap="round"
+            android:pathData="M71,30 A13,13 0 0 1 82,41" />
     </group>
 </vector>
