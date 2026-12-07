@@ -619,3 +619,77 @@ private fun SwipeToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
         }
     }
 }
+
+
+/**
+ * What an incoming call looks like, without a real call: the caller's GIF (or the default),
+ * their name and photo, the ringtone and the slide control. Sliding either way ends the preview.
+ */
+@Composable
+fun CallPreview(name: String, number: String, lookupKey: String?, photoUri: String?, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val gifVersion by com.wellsey.natter.data.CallGifs.version.collectAsState()
+    val gif = remember(lookupKey, gifVersion) { com.wellsey.natter.data.CallGifs.forCaller(ctx, lookupKey) }
+    var ringing by remember { mutableStateOf(true) }
+    // Play the phone's ringtone, like a real call (it stays quiet if the phone is on silent).
+    androidx.compose.runtime.DisposableEffect(ringing) {
+        val tone = if (ringing) runCatching {
+            android.media.RingtoneManager.getRingtone(ctx, android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, android.media.RingtoneManager.TYPE_RINGTONE))
+                ?.apply { isLooping = true; play() }
+        }.getOrNull() else null
+        onDispose { tone?.stop() }
+    }
+    androidx.activity.compose.BackHandler { onClose() }
+    GlassBackground {
+        if (gif != null) {
+            com.wellsey.natter.ui.components.GifView(gif, Modifier.fillMaxSize())
+            PhotoScrim(Modifier.fillMaxSize())
+        } else if (photoUri != null) {
+            PosterImage(photoUri, Modifier.fillMaxSize())
+            PhotoScrim(Modifier.fillMaxSize())
+        }
+        val theme = LocalNatter.current
+        CompositionLocalProvider(LocalNatter provides if (photoUri != null || gif != null) theme.onPhoto() else theme) {
+            Column(
+                Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "Preview · nobody's really calling", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+                Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Incoming call", color = Palette.Dim, fontSize = 16.sp)
+                    Spacer(Modifier.height(20.dp))
+                    if (photoUri == null || gif != null) {
+                        Box(contentAlignment = Alignment.Center) {
+                            PulseRing(124.dp)
+                            Avatar(name, photoUri, 120.dp)
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Text(name, color = Palette.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                    if (number.isNotBlank()) Text(Fmt.pretty(number), color = Palette.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                if (gif == null) {
+                    Text("No GIF set yet. Pick one in Settings, or on this person's contact page.", color = Palette.Dim, fontSize = 13.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                }
+                Text("Or reply with a message", color = Palette.Faint, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QUICK_REPLIES.forEach { msg ->
+                        Text(msg, color = Palette.Text, fontSize = 14.sp, modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 9.dp))
+                    }
+                }
+                Spacer(Modifier.height(36.dp))
+                SwipeToAnswer(
+                    onAnswer = { ringing = false; Dialer.toast(ctx, "That's how answering feels. Preview over!"); onClose() },
+                    onDecline = { ringing = false; onClose() },
+                )
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+    }
+}

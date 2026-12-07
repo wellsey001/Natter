@@ -158,6 +158,10 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
                         "Pick a GIF to play behind incoming calls",
                         "Plays for everyone without their own GIF. Set one for someone on their contact page."
                     )
+                    Divider()
+                    LinkRow("Preview an incoming call", "See how a call looks, with your GIF and ringtone") {
+                        com.wellsey.natter.calls.CallPreviewActivity.start(ctx, "Test caller", "07700 900123")
+                    }
                     val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
                     if (android.os.Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
                         Divider()

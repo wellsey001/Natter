@@ -69,6 +69,14 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- A pretend incoming call, for previewing your call GIF -->
+        <activity
+            android:name=".calls.CallPreviewActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.wellsey.natter.preview"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+
         <!-- Android hands every call to this service once Natter is the default phone app -->
         <service
             android:name=".calls.NatterInCallService"

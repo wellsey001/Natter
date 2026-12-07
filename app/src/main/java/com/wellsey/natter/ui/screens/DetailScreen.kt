@@ -245,6 +245,12 @@ fun DetailScreen(
                             "Plays full screen when ${c.name.substringBefore(' ')} rings."
                         )
                     }
+                    Text(
+                        "Preview their call", color = Palette.Mint, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 10.dp, start = 4.dp).clickable {
+                            com.wellsey.natter.calls.CallPreviewActivity.start(ctx, c.name, c.numbers.firstOrNull()?.number ?: "", c.lookupKey, c.photoUri)
+                        }.padding(vertical = 6.dp)
+                    )
                 }
             }
 
