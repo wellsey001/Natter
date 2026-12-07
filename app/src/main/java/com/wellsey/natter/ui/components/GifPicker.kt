@@ -43,6 +43,8 @@ fun GifPickerRow(key: String, title: String, emptyText: String, setText: String)
     val version by CallGifs.version.collectAsState()
     val file = remember(key, version) { CallGifs.file(ctx, key) }
     var saving by remember { mutableStateOf(false) }
+    var giphy by remember { mutableStateOf(false) }
+    if (giphy) GiphySearch(key) { giphy = false }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         saving = true
@@ -67,8 +69,13 @@ fun GifPickerRow(key: String, title: String, emptyText: String, setText: String)
             Text(if (saving) "Saving…" else if (file != null) setText else emptyText, color = Palette.Dim, fontSize = 13.sp)
             Row(Modifier.padding(top = 8.dp)) {
                 Text(
-                    if (file != null) "Change" else "Choose a GIF", color = Palette.Mint, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                    "From phone", color = Palette.Mint, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable { pick.launch(arrayOf("image/gif", "image/webp")) }.padding(vertical = 4.dp, horizontal = 2.dp)
+                )
+                Spacer(Modifier.width(18.dp))
+                Text(
+                    "Search GIPHY", color = Palette.Mint, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable { giphy = true }.padding(vertical = 4.dp, horizontal = 2.dp)
                 )
                 if (file != null) {
                     Spacer(Modifier.width(18.dp))

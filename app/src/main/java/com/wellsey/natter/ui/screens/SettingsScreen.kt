@@ -159,6 +159,11 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, onBack: () -> 
                         "Plays for everyone without their own GIF. Set one for someone on their contact page."
                     )
                     Divider()
+                    LinkRow(
+                        "GIPHY key",
+                        if (s.giphyKey.isBlank()) "Not set: add one by tapping Search GIPHY above" else "Set · tap to remove it"
+                    ) { if (s.giphyKey.isNotBlank()) SettingsStore.update { it.copy(giphyKey = "") } }
+                    Divider()
                     LinkRow("Preview an incoming call", "See how a call looks, with your GIF and ringtone") {
                         com.wellsey.natter.calls.CallPreviewActivity.start(ctx, "Test caller", "07700 900123")
                     }

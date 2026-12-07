@@ -60,6 +60,15 @@ object CallGifs {
         }
     }
 
+    /** Downloads a GIF (e.g. from GIPHY) straight in. Returns an error message, or null if it worked. */
+    suspend fun saveFromUrl(ctx: Context, key: String, url: String): String? = try {
+        Giphy.download(url, File(dir(ctx), safe(key) + ".gif"), MAX_BYTES)
+        _version.value++
+        null
+    } catch (e: Exception) {
+        e.message ?: "Couldn't download that GIF"
+    }
+
     fun remove(ctx: Context, key: String) {
         File(dir(ctx), safe(key) + ".gif").delete()
         _version.value++

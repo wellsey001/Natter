@@ -15,6 +15,8 @@ data class NatterSettings(
     val countWhatsApp: Boolean = false,
     /** Incoming calls take over the whole screen, even when you're using the phone. */
     val fullScreenCalls: Boolean = true,
+    /** Your own GIPHY API key, for searching GIFs. */
+    val giphyKey: String = "",
 )
 
 /** Natter's own settings, saved on the phone. */
@@ -37,6 +39,7 @@ object SettingsStore {
             keypadVibration = p.getBoolean("keypad_vibration", d.keypadVibration),
             countWhatsApp = p.getBoolean("count_whatsapp", d.countWhatsApp),
             fullScreenCalls = p.getBoolean("full_screen_calls", d.fullScreenCalls),
+            giphyKey = p.getString("giphy_key", "") ?: "",
         )
     }
 
@@ -52,6 +55,7 @@ object SettingsStore {
             ?.putBoolean("keypad_vibration", s.keypadVibration)
             ?.putBoolean("count_whatsapp", s.countWhatsApp)
             ?.putBoolean("full_screen_calls", s.fullScreenCalls)
+            ?.putString("giphy_key", s.giphyKey)
             ?.apply()
     }
 }
