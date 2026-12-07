@@ -1,0 +1,180 @@
+package com.wellsey.natter.ui.screens
+
+import android.provider.CallLog
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CallMade
+import androidx.compose.material.icons.rounded.CallMissed
+import androidx.compose.material.icons.rounded.CallReceived
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Voicemail
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wellsey.natter.data.CallEntry
+import com.wellsey.natter.data.Contact
+import com.wellsey.natter.data.PhoneData
+import com.wellsey.natter.data.RecentGroup
+import com.wellsey.natter.ui.components.Avatar
+import com.wellsey.natter.ui.components.Hint
+import com.wellsey.natter.ui.components.Palette
+import com.wellsey.natter.ui.components.ScreenTitle
+import com.wellsey.natter.ui.components.SectionHeader
+import com.wellsey.natter.ui.components.glass
+import com.wellsey.natter.util.Fmt
+
+private sealed interface RecentRow {
+    data class Header(val label: String) : RecentRow
+    data class Item(val group: RecentGroup) : RecentRow
+}
+
+fun callTypeIcon(type: Int): ImageVector = when (type) {
+    CallLog.Calls.OUTGOING_TYPE -> Icons.Rounded.CallMade
+    CallLog.Calls.MISSED_TYPE -> Icons.Rounded.CallMissed
+    CallLog.Calls.REJECTED_TYPE, CallLog.Calls.BLOCKED_TYPE -> Icons.Rounded.Block
+    CallLog.Calls.VOICEMAIL_TYPE -> Icons.Rounded.Voicemail
+    else -> Icons.Rounded.CallReceived
+}
+
+fun callTypeLabel(type: Int): String = when (type) {
+    CallLog.Calls.OUTGOING_TYPE -> "Outgoing"
+    CallLog.Calls.MISSED_TYPE -> "Missed"
+    CallLog.Calls.REJECTED_TYPE -> "Declined"
+    CallLog.Calls.BLOCKED_TYPE -> "Blocked"
+    CallLog.Calls.VOICEMAIL_TYPE -> "Voicemail"
+    else -> "Incoming"
+}
+
+@Composable
+fun RecentsScreen(
+    calls: List<CallEntry>,
+    byKey: Map<String, Contact>,
+    onCall: (String) -> Unit,
+    onOpen: (DetailTarget) -> Unit,
+) {
+    var missedOnly by rememberSaveable { mutableStateOf(false) }
+    val rows = remember(calls, missedOnly) {
+        val src = if (missedOnly) calls.filter { PhoneData.isMissed(it.type) } else calls
+        val out = ArrayList<RecentRow>()
+        var lastLabel: String? = null
+        for (g in PhoneData.group(src)) {
+            val label = Fmt.dayLabel(g.latest.date)
+            if (label != lastLabel) {
+                out.add(RecentRow.Header(label))
+                lastLabel = label
+            }
+            out.add(RecentRow.Item(g))
+        }
+        out
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp)) {
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ScreenTitle("Recents", null, Modifier.weight(1f))
+            Row(Modifier.glass(RoundedCornerShape(50)).padding(4.dp)) {
+                FilterChip("All", !missedOnly) { missedOnly = false }
+                FilterChip("Missed", missedOnly) { missedOnly = true }
+            }
+        }
+        if (rows.isEmpty()) Hint(if (missedOnly) "No missed calls. Nice one." else "No calls yet.")
+        LazyColumn(contentPadding = PaddingValues(bottom = 130.dp)) {
+            items(rows.size) { i ->
+                when (val r = rows[i]) {
+                    is RecentRow.Header -> SectionHeader(r.label)
+                    is RecentRow.Item -> RecentItem(r.group, byKey[r.group.key], onCall, onOpen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, on: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (on) Color.White.copy(alpha = 0.18f) else Color.Transparent, label = "chip")
+    Text(
+        label,
+        color = if (on) Color.White else Palette.Dim,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+    )
+}
+
+@Composable
+private fun RecentItem(g: RecentGroup, contact: Contact?, onCall: (String) -> Unit, onOpen: (DetailTarget) -> Unit) {
+    val e = g.latest
+    val missed = PhoneData.isMissed(e.type)
+    val name = when {
+        e.number.isBlank() -> "Private number"
+        contact != null -> contact.name
+        !e.cachedName.isNullOrBlank() -> e.cachedName
+        else -> Fmt.pretty(e.number)
+    }
+    val label = contact?.numbers?.firstOrNull { it.key == g.key }?.label ?: callTypeLabel(e.type)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(enabled = e.number.isNotBlank()) { onCall(e.number) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(name, contact?.photoUri, 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                name + if (g.entries.size > 1) "  (${g.entries.size})" else "",
+                color = if (missed) Palette.Red else Color.White,
+                fontSize = 16.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    callTypeIcon(e.type), null,
+                    tint = if (missed) Palette.Red.copy(alpha = 0.8f) else Palette.Faint,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(label, color = Palette.Faint, fontSize = 13.sp, maxLines = 1)
+            }
+        }
+        Text(Fmt.whenShort(e.date), color = Palette.Faint, fontSize = 13.sp)
+        IconButton(onClick = { onOpen(DetailTarget(contact, e.number)) }) {
+            Icon(Icons.Rounded.Info, "Details", tint = Palette.Dim)
+        }
+    }
+}

@@ -1,0 +1,467 @@
+package com.wellsey.natter.calls
+
+import android.content.Intent
+import android.telecom.Call
+import android.telecom.CallAudioState
+import android.telecom.TelecomManager
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.SwapCalls
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wellsey.natter.MainActivity
+import com.wellsey.natter.data.Caller
+import com.wellsey.natter.data.Notes
+import com.wellsey.natter.data.PhoneData
+import com.wellsey.natter.ui.components.Avatar
+import com.wellsey.natter.ui.components.DialKey
+import com.wellsey.natter.ui.components.GlassBackground
+import com.wellsey.natter.ui.components.KEYS
+import com.wellsey.natter.ui.components.NoteDialog
+import com.wellsey.natter.ui.components.Palette
+import com.wellsey.natter.ui.components.RoundAction
+import com.wellsey.natter.ui.components.glass
+import com.wellsey.natter.util.Fmt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private val QUICK_REPLIES = listOf(
+    "Can't talk now, I'll ring you back",
+    "On my way",
+    "Can you text me instead?",
+)
+
+@Composable
+fun InCallScreen(onFinish: () -> Unit, onProximity: (Boolean) -> Unit) {
+    val calls by CallManager.state.collectAsState()
+    val ended by CallManager.ended.collectAsState()
+    val audio by CallManager.audio.collectAsState()
+    val primary = CallManager.primary(calls)
+    val route = audio?.route ?: CallAudioState.ROUTE_EARPIECE
+    val atEar = primary != null && !primary.isRinging &&
+        primary.state != Call.STATE_SELECT_PHONE_ACCOUNT && route == CallAudioState.ROUTE_EARPIECE
+    LaunchedEffect(atEar) { onProximity(atEar) }
+
+    GlassBackground {
+        val endedCall = ended
+        when {
+            primary != null -> {
+                val caller by rememberCaller(primary.number)
+                when {
+                    primary.isRinging -> RingingView(primary, caller, calls)
+                    primary.state == Call.STATE_SELECT_PHONE_ACCOUNT -> PickSimView(primary, caller)
+                    else -> ActiveView(primary, caller, calls, audio)
+                }
+            }
+            endedCall != null -> EndedView(endedCall, onFinish)
+            else -> LaunchedEffect(Unit) { onFinish() }
+        }
+    }
+}
+
+@Composable
+private fun rememberCaller(number: String): State<Caller?> {
+    val ctx = LocalContext.current
+    return produceState<Caller?>(null, number) {
+        value = withContext(Dispatchers.IO) { PhoneData.lookup(ctx, number) }
+    }
+}
+
+@Composable
+private fun CallerHeader(call: CallUi, caller: Caller?, status: String, pulse: Boolean = false) {
+    val name = caller?.name ?: call.title
+    val sub = when {
+        call.number.isBlank() || call.restricted -> ""
+        caller != null -> listOf(caller.label, Fmt.pretty(call.number)).filter { it.isNotBlank() }.joinToString(" · ")
+        call.name != null -> Fmt.pretty(call.number)
+        else -> ""
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(status, color = Palette.Dim, fontSize = 16.sp)
+        Spacer(Modifier.height(20.dp))
+        Box(contentAlignment = Alignment.Center) {
+            if (pulse) PulseRing(124.dp)
+            Avatar(name, caller?.photoUri, 120.dp)
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            name, color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
+        )
+        if (sub.isNotBlank()) Text(sub, color = Palette.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun PulseRing(size: Dp) {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val p by t.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1600, easing = LinearOutSlowInEasing), RepeatMode.Restart), label = "p"
+    )
+    Box(
+        Modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = 1f + p * 0.6f
+                scaleY = 1f + p * 0.6f
+                alpha = 1f - p
+            }
+            .border(2.dp, Palette.Mint, CircleShape)
+    )
+}
+
+@Composable
+private fun BigButton(icon: ImageVector, label: String, colour: Color, bounce: Boolean = false, onClick: () -> Unit) {
+    val t = rememberInfiniteTransition(label = "bounce")
+    val y by t.animateFloat(0f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "y")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .graphicsLayer { translationY = if (bounce) -y * 10f * density else 0f }
+                .size(76.dp)
+                .clip(CircleShape)
+                .background(colour)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, label, tint = Color.White, modifier = Modifier.size(34.dp))
+        }
+        if (label.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(label, color = Palette.Dim, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
+    val waiting = all.any { it.call != call.call && it.state == Call.STATE_ACTIVE }
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CallerHeader(call, caller, if (waiting) "Call waiting" else "Incoming call", pulse = true)
+        Spacer(Modifier.weight(1f))
+        if (waiting) {
+            Text("Answering puts your current call on hold", color = Palette.Dim, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+        }
+        Text("Or reply with a message", color = Palette.Faint, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QUICK_REPLIES.forEach { msg ->
+                Text(
+                    msg, color = Color.White, fontSize = 14.sp,
+                    modifier = Modifier
+                        .glass(RoundedCornerShape(50))
+                        .clickable { CallManager.declineWithMessage(call, msg) }
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(36.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            BigButton(Icons.Rounded.CallEnd, "Decline", Palette.Red) { CallManager.decline(call) }
+            BigButton(Icons.Rounded.Call, "Answer", Palette.Green, bounce = true) { CallManager.answer(call) }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun PickSimView(call: CallUi, caller: Caller?) {
+    val ctx = LocalContext.current
+    val telecom = remember { ctx.getSystemService(TelecomManager::class.java) }
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CallerHeader(call, caller, "Which SIM?")
+        Spacer(Modifier.weight(1f))
+        if (call.accounts.isEmpty()) Text("No SIMs available", color = Palette.Dim)
+        call.accounts.forEach { handle ->
+            key(handle) {
+                val label = remember(handle) {
+                    try {
+                        telecom.getPhoneAccount(handle)?.label?.toString()
+                    } catch (e: Exception) {
+                        null
+                    } ?: "SIM"
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .glass(RoundedCornerShape(20.dp))
+                        .clickable { CallManager.selectAccount(call, handle) }
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.SimCard, null, tint = Palette.Mint)
+                    Spacer(Modifier.width(14.dp))
+                    Text(label, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        BigButton(Icons.Rounded.CallEnd, "Cancel", Palette.Red) { CallManager.hangup(call) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun ActiveView(call: CallUi, caller: Caller?, all: List<CallUi>, audio: CallAudioState?) {
+    val ctx = LocalContext.current
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500)
+            now = System.currentTimeMillis()
+        }
+    }
+    var showKeypad by remember { mutableStateOf(false) }
+    var showNote by remember { mutableStateOf(false) }
+    var audioMenu by remember { mutableStateOf(false) }
+    val other = all.firstOrNull { it.call != call.call && it.state != Call.STATE_DISCONNECTED }
+    val muted = audio?.isMuted == true
+    val route = audio?.route ?: CallAudioState.ROUTE_EARPIECE
+    val mask = audio?.supportedRouteMask ?: 0
+    val hasBluetooth = (mask and CallAudioState.ROUTE_BLUETOOTH) != 0
+    val holding = call.state == Call.STATE_HOLDING
+
+    val status = when (call.state) {
+        Call.STATE_ACTIVE -> if (call.connectTime > 0) Fmt.clock(now - call.connectTime) else "Connected"
+        Call.STATE_HOLDING -> "On hold"
+        Call.STATE_DISCONNECTING -> "Ending…"
+        Call.STATE_DISCONNECTED -> "Call ended"
+        else -> "Calling…"
+    }
+
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (showKeypad) {
+            Text(caller?.name ?: call.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 24.dp))
+            Text(status, color = Palette.Dim, fontSize = 15.sp)
+        } else {
+            CallerHeader(call, caller, status)
+        }
+
+        if (other != null) {
+            Row(
+                Modifier
+                    .padding(top = 20.dp)
+                    .fillMaxWidth()
+                    .glass(RoundedCornerShape(20.dp))
+                    .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(other.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (other.state == Call.STATE_HOLDING) "On hold" else "Waiting", color = Palette.Dim, fontSize = 13.sp)
+                }
+                if (other.state == Call.STATE_HOLDING) {
+                    TextButton(onClick = { CallManager.swapTo(other) }) {
+                        Icon(Icons.Rounded.SwapCalls, null, tint = Palette.Mint)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Swap", color = Palette.Mint)
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        if (showKeypad) {
+            InCallKeypad(call)
+            TextButton(onClick = { showKeypad = false }) { Text("Hide keypad", color = Palette.Mint) }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                RoundAction(if (muted) Icons.Rounded.MicOff else Icons.Rounded.Mic, if (muted) "Unmute" else "Mute", active = muted) {
+                    CallManager.setMuted(!muted)
+                }
+                RoundAction(Icons.Rounded.Dialpad, "Keypad") { showKeypad = true }
+                Box {
+                    val onSpeaker = route == CallAudioState.ROUTE_SPEAKER
+                    val onBluetooth = route == CallAudioState.ROUTE_BLUETOOTH
+                    RoundAction(
+                        if (onBluetooth) Icons.Rounded.Bluetooth else Icons.Rounded.VolumeUp,
+                        if (hasBluetooth) "Audio" else "Speaker",
+                        active = onSpeaker || onBluetooth
+                    ) {
+                        if (hasBluetooth) audioMenu = true
+                        else CallManager.setRoute(if (onSpeaker) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_SPEAKER)
+                    }
+                    DropdownMenu(expanded = audioMenu, onDismissRequest = { audioMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Phone") },
+                            leadingIcon = { Icon(Icons.Rounded.PhoneAndroid, null) },
+                            onClick = { CallManager.setRoute(CallAudioState.ROUTE_WIRED_OR_EARPIECE); audioMenu = false }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Speaker") },
+                            leadingIcon = { Icon(Icons.Rounded.VolumeUp, null) },
+                            onClick = { CallManager.setRoute(CallAudioState.ROUTE_SPEAKER); audioMenu = false }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Bluetooth") },
+                            leadingIcon = { Icon(Icons.Rounded.Bluetooth, null) },
+                            onClick = { CallManager.setRoute(CallAudioState.ROUTE_BLUETOOTH); audioMenu = false }
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                RoundAction(Icons.Rounded.Pause, if (holding) "Resume" else "Hold", active = holding, enabled = call.canHold) {
+                    CallManager.toggleHold(call)
+                }
+                RoundAction(Icons.Rounded.PersonAdd, "Add call", enabled = other == null) {
+                    ctx.startActivity(
+                        Intent(Intent.ACTION_DIAL).setClass(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                RoundAction(Icons.Rounded.EditNote, "Note") { showNote = true }
+            }
+        }
+        Spacer(Modifier.height(30.dp))
+        BigButton(Icons.Rounded.CallEnd, "", Palette.Red) { CallManager.hangup(call) }
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (showNote) {
+        NoteDialog(Notes.keyFor(caller?.lookupKey, call.number), caller?.name ?: call.title) { showNote = false }
+    }
+}
+
+@Composable
+private fun InCallKeypad(call: CallUi) {
+    var typed by remember { mutableStateOf("") }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(typed, color = Color.White, fontSize = 28.sp, maxLines = 1, modifier = Modifier.height(40.dp))
+        KEYS.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                row.forEach { (d, letters) ->
+                    DialKey(
+                        d, letters, size = 68.dp,
+                        onPress = { CallManager.startTone(call, d[0]) },
+                        onRelease = { CallManager.stopTone(call) },
+                        onTap = { typed = (typed + d).takeLast(20) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EndedView(call: CallUi, onFinish: () -> Unit) {
+    val caller by rememberCaller(call.number)
+    var noteOpen by remember { mutableStateOf(false) }
+    val connected = call.connectTime > 0 && call.endedAt > call.connectTime
+    LaunchedEffect(Unit) {
+        delay(if (connected) 4000 else 1200)
+        if (!noteOpen) onFinish()
+    }
+    val status = when {
+        connected -> "Call ended · ${Fmt.clock(call.endedAt - call.connectTime)}"
+        !call.disconnectLabel.isNullOrBlank() -> call.disconnectLabel
+        else -> "Call ended"
+    }
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CallerHeader(call, caller, status)
+        Spacer(Modifier.weight(1f))
+        if (connected) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Add a note", color = Palette.Ink, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Mint)
+                        .clickable { noteOpen = true }.padding(horizontal = 22.dp, vertical = 12.dp)
+                )
+                Text(
+                    "Done", color = Color.White, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.glass(RoundedCornerShape(50))
+                        .clickable { onFinish() }.padding(horizontal = 22.dp, vertical = 12.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(48.dp))
+    }
+    if (noteOpen) {
+        NoteDialog(Notes.keyFor(caller?.lookupKey, call.number), caller?.name ?: call.title) {
+            noteOpen = false
+            onFinish()
+        }
+    }
+}
