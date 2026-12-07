@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -35,6 +36,19 @@ class MainActivity : ComponentActivity() {
     private var hasPerms by mutableStateOf(false)
     private var skippedDefault by mutableStateOf(false)
     private var dialRequest by mutableStateOf<DialRequest?>(null)
+    private var isSmsDefault by mutableStateOf(false)
+    private var threadRequest by mutableStateOf<com.wellsey.natter.ui.screens.ThreadRequest?>(null)
+
+    private val smsRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        checkState()
+        if (isSmsDefault) {
+            com.wellsey.natter.sms.MessageStore.start(this)
+            // Lets group chats leave your own number out.
+            if (checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) != PackageManager.PERMISSION_GRANTED) {
+                permLauncher.launch(arrayOf(Manifest.permission.READ_PHONE_NUMBERS))
+            }
+        }
+    }
 
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         checkState()
@@ -73,6 +87,9 @@ class MainActivity : ComponentActivity() {
                         dialRequest = dialRequest,
                         recentsRequest = recentsRequest,
                         onMakeDefault = ::requestRole,
+                        isSmsDefault = isSmsDefault,
+                        onMakeSmsDefault = ::requestSmsRole,
+                        threadRequest = threadRequest,
                     )
                 }
             }
@@ -97,6 +114,21 @@ class MainActivity : ComponentActivity() {
             recentsRequest = System.nanoTime()
             return
         }
+        val thread = i.getLongExtra(com.wellsey.natter.sms.MessageNotifier.EXTRA_THREAD, -1)
+        if (thread > 0) {
+            threadRequest = com.wellsey.natter.ui.screens.ThreadRequest(thread, emptyList())
+            return
+        }
+        // "Send a text" from another app: sms:, smsto:, mms: or mmsto: with the number(s).
+        val scheme = i.data?.scheme
+        if (scheme in setOf("sms", "smsto", "mms", "mmsto") &&
+            (i.action == Intent.ACTION_SENDTO || i.action == Intent.ACTION_SEND || i.action == Intent.ACTION_VIEW)
+        ) {
+            val people = Uri.decode(i.data?.schemeSpecificPart ?: "").substringBefore("?").split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
+            val body = i.getStringExtra("sms_body") ?: i.getStringExtra(Intent.EXTRA_TEXT) ?: ""
+            threadRequest = com.wellsey.natter.ui.screens.ThreadRequest(-1, people, body)
+            return
+        }
         if (i.action == Intent.ACTION_DIAL || i.action == Intent.ACTION_VIEW) {
             val number = if (i.data?.scheme == "tel") i.data?.schemeSpecificPart ?: "" else ""
             dialRequest = DialRequest(number)
@@ -105,6 +137,7 @@ class MainActivity : ComponentActivity() {
 
     private fun checkState() {
         isDefault = Dialer.isDefault(this)
+        isSmsDefault = com.wellsey.natter.sms.Sms.isDefault(this)
         hasPerms = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.CALL_PHONE)
             .all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
@@ -114,6 +147,18 @@ class MainActivity : ComponentActivity() {
         if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
             try {
                 roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+                return
+            } catch (_: Exception) {
+            }
+        }
+        openDefaultAppsSettings()
+    }
+
+    private fun requestSmsRole() {
+        val rm = getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_SMS) && !rm.isRoleHeld(RoleManager.ROLE_SMS)) {
+            try {
+                smsRoleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_SMS))
                 return
             } catch (_: Exception) {
             }

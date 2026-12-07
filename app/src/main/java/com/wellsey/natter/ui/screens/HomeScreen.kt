@@ -1,5 +1,10 @@
 package com.wellsey.natter.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -60,9 +65,13 @@ import com.wellsey.natter.ui.components.glass
 enum class HomeTab(val label: String, val icon: ImageVector) {
     Favourites("Favourites", Icons.Rounded.Star),
     Recents("Recents", Icons.Rounded.History),
+    Messages("Messages", Icons.Rounded.ChatBubble),
     Contacts("Contacts", Icons.Rounded.People),
     Keypad("Keypad", Icons.Rounded.Dialpad),
 }
+
+/** A request from outside (a notification, or another app's "send a text") to open a chat. */
+data class ThreadRequest(val threadId: Long, val addresses: List<String>, val body: String = "", val id: Long = System.nanoTime())
 
 /** Who a contact page is about: a saved contact, or just a number. */
 data class DetailTarget(val contact: Contact?, val number: String)
@@ -74,6 +83,9 @@ fun HomeScreen(
     dialRequest: DialRequest?,
     recentsRequest: Long?,
     onMakeDefault: () -> Unit,
+    isSmsDefault: Boolean = false,
+    onMakeSmsDefault: () -> Unit = {},
+    threadRequest: ThreadRequest? = null,
 ) {
     val ctx = LocalContext.current
     val contacts by vm.contacts.collectAsStateWithLifecycle()
@@ -92,6 +104,22 @@ fun HomeScreen(
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var myCardOpen by rememberSaveable { mutableStateOf(false) }
     var myCardQr by remember { mutableStateOf(false) }
+    var thread by remember { mutableStateOf<ThreadTarget?>(null) }
+    var shownThread by remember { mutableStateOf<ThreadTarget?>(null) }
+    var newMessage by rememberSaveable { mutableStateOf(false) }
+    val convos by com.wellsey.natter.sms.MessageStore.convos.collectAsState()
+    val unreadChats = convos.count { it.unread }
+    val openThread: (ThreadTarget) -> Unit = { shownThread = it; thread = it }
+    LaunchedEffect(isSmsDefault) { com.wellsey.natter.sms.MessageStore.start(ctx) }
+    LaunchedEffect(threadRequest) {
+        threadRequest?.let { r ->
+            tab = HomeTab.Messages
+            detail = null
+            newMessage = false
+            val addresses = if (r.threadId > 0) withContext(Dispatchers.IO) { com.wellsey.natter.sms.MessageStore.recipients(ctx, r.threadId) } else r.addresses
+            openThread(ThreadTarget(r.threadId, addresses, r.body))
+        }
+    }
 
     LaunchedEffect(dialRequest) {
         if (dialRequest != null) {
@@ -107,6 +135,8 @@ fun HomeScreen(
         }
     }
     BackHandler(enabled = myCardOpen) { myCardOpen = false }
+    BackHandler(enabled = thread != null) { thread = null }
+    BackHandler(enabled = newMessage && thread == null) { newMessage = false }
     BackHandler(enabled = settingsOpen && !myCardOpen) { settingsOpen = false }
     BackHandler(enabled = detail != null && !settingsOpen) { detail = null }
     BackHandler(enabled = detail == null && !settingsOpen && tab != HomeTab.Favourites) { tab = HomeTab.Favourites }
@@ -126,6 +156,7 @@ fun HomeScreen(
             when (t) {
                 HomeTab.Favourites -> FavouritesScreen(contacts, allCalls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
                 HomeTab.Recents -> RecentsScreen(calls, byKey, onCall, onOpen)
+                HomeTab.Messages -> MessagesScreen(convos, byKey, isSmsDefault, onMakeSmsDefault, openThread) { newMessage = true }
                 HomeTab.Contacts -> ContactsScreen(contacts, onOpen) { qr ->
                     myCardQr = qr
                     myCardOpen = true
@@ -133,7 +164,7 @@ fun HomeScreen(
                 HomeTab.Keypad -> KeypadScreen(dialText, { dialText = it }, contacts, calls, onCall)
             }
         }
-        BottomBar(tab, onSelect = { tab = it }, modifier = Modifier.align(Alignment.BottomCenter))
+        BottomBar(tab, unreadChats, onSelect = { tab = it }, modifier = Modifier.align(Alignment.BottomCenter))
 
         AnimatedVisibility(
             visible = detail != null,
@@ -141,7 +172,12 @@ fun HomeScreen(
             exit = slideOutHorizontally { it } + fadeOut(),
         ) {
             shownDetail?.let { d ->
-                DetailScreen(d, contacts, allCalls, byKey, vm, onBack = { detail = null }, onCall = onCall)
+                DetailScreen(
+                    d, contacts, allCalls, byKey, vm, onBack = { detail = null }, onCall = onCall,
+                    onMessage = { num ->
+                        if (isSmsDefault) openThread(ThreadTarget(-1, listOf(num))) else Dialer.message(ctx, num)
+                    }
+                )
             }
         }
 
@@ -151,6 +187,22 @@ fun HomeScreen(
             exit = slideOutHorizontally { it } + fadeOut(),
         ) {
             SettingsScreen(isDefault = isDefault, onMakeDefault = onMakeDefault, onBack = { settingsOpen = false })
+        }
+
+        AnimatedVisibility(
+            visible = newMessage,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            NewMessageScreen(contacts, onStart = { people -> newMessage = false; openThread(ThreadTarget(-1, people)) }, onBack = { newMessage = false })
+        }
+
+        AnimatedVisibility(
+            visible = thread != null,
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+        ) {
+            shownThread?.let { t -> ThreadScreen(t, byKey, onBack = { thread = null }, onCall = onCall) }
         }
 
         AnimatedVisibility(
@@ -164,7 +216,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun BottomBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
+private fun BottomBar(selected: HomeTab, unread: Int, onSelect: (HomeTab) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier
             .navigationBarsPadding()
@@ -182,10 +234,15 @@ private fun BottomBar(selected: HomeTab, onSelect: (HomeTab) -> Unit, modifier: 
                     .clip(RoundedCornerShape(26.dp))
                     .background(bg)
                     .clickable { onSelect(t) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 11.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(t.icon, null, tint = fg, modifier = Modifier.size(22.dp))
+                Box {
+                    Icon(t.icon, null, tint = fg, modifier = Modifier.size(22.dp))
+                    if (t == HomeTab.Messages && unread > 0) {
+                        Box(Modifier.align(Alignment.TopEnd).size(9.dp).clip(CircleShape).background(Palette.Mint))
+                    }
+                }
                 Text(t.label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }

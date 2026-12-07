@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <!-- Picture messages being sent or downloaded, shared with the system MMS service -->
+    <cache-path name="mms" path="mms/" />
 </paths>

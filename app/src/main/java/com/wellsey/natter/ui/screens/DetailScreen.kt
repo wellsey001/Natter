@@ -83,6 +83,7 @@ fun DetailScreen(
     vm: PhoneViewModel,
     onBack: () -> Unit,
     onCall: (String) -> Unit,
+    onMessage: (String) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val contact = remember(target, contacts, byKey) {
@@ -206,7 +207,7 @@ fun DetailScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     RoundAction(Icons.Rounded.Call, "Call", size = 60.dp) { onCall(number) }
-                    RoundAction(Icons.Rounded.Sms, "Message", size = 60.dp) { Dialer.message(ctx, number) }
+                    RoundAction(Icons.Rounded.Sms, "Message", size = 60.dp) { onMessage(number) }
                     if (contact != null) RoundAction(Icons.Rounded.Edit, "Edit", size = 60.dp) { Dialer.editContact(ctx, contact) }
                     else RoundAction(Icons.Rounded.PersonAdd, "Save", size = 60.dp) { Dialer.addContact(ctx, number) }
                 }
@@ -228,7 +229,7 @@ fun DetailScreen(
                             Text(n.label, color = Palette.Dim, fontSize = 13.sp)
                             Text(Fmt.pretty(n.number), color = Palette.Text, fontSize = 17.sp)
                         }
-                        IconButton(onClick = { Dialer.message(ctx, n.number) }) {
+                        IconButton(onClick = { onMessage(n.number) }) {
                             Icon(Icons.Rounded.Sms, "Message", tint = Palette.Dim)
                         }
                     }
