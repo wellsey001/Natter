@@ -85,6 +85,11 @@ import com.wellsey.natter.ui.components.GlassBackground
 import com.wellsey.natter.ui.components.KEYS
 import com.wellsey.natter.ui.components.NoteDialog
 import com.wellsey.natter.ui.components.Palette
+import com.wellsey.natter.ui.components.PhotoScrim
+import com.wellsey.natter.ui.components.PosterImage
+import com.wellsey.natter.ui.components.onPhoto
+import com.wellsey.natter.ui.theme.LocalNatter
+import androidx.compose.runtime.CompositionLocalProvider
 import com.wellsey.natter.ui.components.RoundAction
 import com.wellsey.natter.ui.components.glass
 import com.wellsey.natter.util.Fmt
@@ -111,17 +116,24 @@ fun InCallScreen(onFinish: () -> Unit, onProximity: (Boolean) -> Unit) {
 
     GlassBackground {
         val endedCall = ended
-        when {
-            primary != null -> {
-                val caller by rememberCaller(primary.number)
-                when {
+        val caller by rememberCaller(primary?.number ?: endedCall?.number ?: "")
+        val photo = caller?.photoUri
+        // Callers with a photo get it full screen behind the call, like a contact poster.
+        if (photo != null) {
+            PosterImage(photo, Modifier.fillMaxSize())
+            PhotoScrim(Modifier.fillMaxSize())
+        }
+        val theme = LocalNatter.current
+        CompositionLocalProvider(LocalNatter provides if (photo != null) theme.onPhoto() else theme) {
+            when {
+                primary != null -> when {
                     primary.isRinging -> RingingView(primary, caller, calls)
                     primary.state == Call.STATE_SELECT_PHONE_ACCOUNT -> PickSimView(primary, caller)
                     else -> ActiveView(primary, caller, calls, audio)
                 }
+                endedCall != null -> EndedView(endedCall, caller, onFinish)
+                else -> LaunchedEffect(Unit) { onFinish() }
             }
-            endedCall != null -> EndedView(endedCall, onFinish)
-            else -> LaunchedEffect(Unit) { onFinish() }
         }
     }
 }
@@ -146,13 +158,16 @@ private fun CallerHeader(call: CallUi, caller: Caller?, status: String, pulse: B
     Column(Modifier.fillMaxWidth().padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(status, color = Palette.Dim, fontSize = 16.sp)
         Spacer(Modifier.height(20.dp))
-        Box(contentAlignment = Alignment.Center) {
-            if (pulse) PulseRing(124.dp)
-            Avatar(name, caller?.photoUri, 120.dp)
+        val poster = caller?.photoUri != null
+        if (!poster) {
+            Box(contentAlignment = Alignment.Center) {
+                if (pulse) PulseRing(124.dp)
+                Avatar(name, caller?.photoUri, 120.dp)
+            }
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            name, color = Palette.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold,
+            name, color = Palette.Text, fontSize = if (poster) 44.sp else 32.sp, fontWeight = if (poster) FontWeight.Bold else FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         if (sub.isNotBlank()) Text(sub, color = Palette.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
@@ -461,8 +476,7 @@ private fun InCallKeypad(call: CallUi) {
 }
 
 @Composable
-private fun EndedView(call: CallUi, onFinish: () -> Unit) {
-    val caller by rememberCaller(call.number)
+private fun EndedView(call: CallUi, caller: Caller?, onFinish: () -> Unit) {
     var noteOpen by remember { mutableStateOf(false) }
     val connected = call.connectTime > 0 && call.endedAt > call.connectTime
     val offerNote = connected && SettingsStore.settings.value.noteAfterCalls

@@ -2,6 +2,7 @@ package com.wellsey.natter
 
 import android.app.Application
 import com.wellsey.natter.calls.CallNotifier
+import com.wellsey.natter.data.MyCardStore
 import com.wellsey.natter.data.Notes
 import com.wellsey.natter.data.SettingsStore
 import com.wellsey.natter.data.Spam
@@ -16,6 +17,7 @@ class NatterApp : Application() {
         ThemeStore.init(this)
         SettingsStore.init(this)
         WhatsAppCalls.init(this)
+        MyCardStore.init(this)
         CallNotifier.createChannels(this)
     }
 }

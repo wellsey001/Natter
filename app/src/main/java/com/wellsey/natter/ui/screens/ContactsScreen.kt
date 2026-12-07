@@ -19,6 +19,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.collectAsState
+import com.wellsey.natter.data.MyCardStore
+import com.wellsey.natter.ui.components.glass
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +67,7 @@ private fun letterOf(name: String): Char {
 }
 
 @Composable
-fun ContactsScreen(contacts: List<Contact>, onOpen: (DetailTarget) -> Unit) {
+fun ContactsScreen(contacts: List<Contact>, onOpen: (DetailTarget) -> Unit, onOpenMyCard: (showQr: Boolean) -> Unit) {
     val ctx = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(contacts, query) {
@@ -99,6 +104,8 @@ fun ContactsScreen(contacts: List<Contact>, onOpen: (DetailTarget) -> Unit) {
                 Icon(Icons.Rounded.PersonAdd, "Add contact", tint = Palette.Text)
             }
         }
+        MyCardRow(onOpenMyCard)
+        Spacer(Modifier.height(10.dp))
         SearchField(query, { query = it }, "Search names or numbers")
         if (contacts.isEmpty()) Hint("No contacts with phone numbers yet.", Modifier.padding(top = 12.dp))
         Box(Modifier.weight(1f)) {
@@ -125,6 +132,23 @@ fun ContactsScreen(contacts: List<Contact>, onOpen: (DetailTarget) -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MyCardRow(onOpen: (showQr: Boolean) -> Unit) {
+    val card by MyCardStore.card.collectAsState()
+    Row(
+        Modifier.fillMaxWidth().glass().clickable { onOpen(false) }.padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(card.name.ifBlank { "Me" }, card.photo, 48.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(card.name.ifBlank { "Set up my card" }, color = Palette.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (card.name.isBlank()) "A poster and QR code for sharing your details" else "My card", color = Palette.Dim, fontSize = 13.sp)
+        }
+        IconButton(onClick = { onOpen(true) }) { Icon(Icons.Rounded.QrCode2, "Show my QR code", tint = Palette.Mint) }
     }
 }
 

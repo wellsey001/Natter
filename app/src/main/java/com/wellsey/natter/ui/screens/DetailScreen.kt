@@ -63,6 +63,7 @@ import com.wellsey.natter.data.PhoneData
 import com.wellsey.natter.data.numberKey
 import com.wellsey.natter.ui.PhoneViewModel
 import com.wellsey.natter.ui.components.Avatar
+import com.wellsey.natter.ui.components.PosterHeader
 import com.wellsey.natter.ui.components.GlassBackground
 import com.wellsey.natter.ui.components.Palette
 import com.wellsey.natter.ui.components.RoundAction
@@ -100,6 +101,7 @@ fun DetailScreen(
     var blocked by remember(number) { mutableStateOf(false) }
     LaunchedEffect(number) { blocked = withContext(Dispatchers.IO) { PhoneData.isBlocked(ctx, number) } }
     var menu by remember { mutableStateOf(false) }
+    val poster = contact?.photoFull
     val marks by Spam.marks.collectAsState()
     val settings by SettingsStore.settings.collectAsState()
     val spam = remember(contact, number, history, marks, settings.spamWarnings) {
@@ -109,65 +111,73 @@ fun DetailScreen(
 
     GlassBackground(Modifier.blockTouches()) {
         LazyColumn(
-            Modifier.fillMaxSize().statusBarsPadding(),
+            Modifier.fillMaxSize().then(if (poster == null) Modifier.statusBarsPadding() else Modifier),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 48.dp)
         ) {
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Palette.Text) }
-                    Spacer(Modifier.weight(1f))
-                    if (contact != null) {
-                        IconButton(onClick = { vm.setStarred(contact, !contact.starred) }) {
-                            Icon(
-                                if (contact.starred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                                if (contact.starred) "Remove from favourites" else "Add to favourites",
-                                tint = if (contact.starred) Palette.Mint else Palette.Text
-                            )
-                        }
-                    }
-                    if (number.isNotBlank()) {
-                        Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Palette.Text) }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(if (blocked) "Unblock number" else "Block number") },
-                                    leadingIcon = { Icon(Icons.Rounded.Block, null) },
-                                    onClick = {
-                                        menu = false
-                                        val ok = if (blocked) PhoneData.unblock(ctx, number) else PhoneData.block(ctx, number)
-                                        if (ok) blocked = !blocked
-                                        else Dialer.toast(ctx, "Blocking only works when Natter is your phone app")
-                                    }
+                val topBar: @Composable () -> Unit = {
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Palette.Text) }
+                        Spacer(Modifier.weight(1f))
+                        if (contact != null) {
+                            IconButton(onClick = { vm.setStarred(contact, !contact.starred) }) {
+                                Icon(
+                                    if (contact.starred) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                                    if (contact.starred) "Remove from favourites" else "Add to favourites",
+                                    tint = if (contact.starred) Palette.Mint else Palette.Text
                                 )
-                                if (contact == null) {
+                            }
+                        }
+                        if (number.isNotBlank()) {
+                            Box {
+                                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More", tint = Palette.Text) }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                     DropdownMenuItem(
-                                        text = { Text(if (markedSpam) "Not spam" else "Mark as spam") },
-                                        leadingIcon = { Icon(Icons.Rounded.Warning, null) },
+                                        text = { Text(if (blocked) "Unblock number" else "Block number") },
+                                        leadingIcon = { Icon(Icons.Rounded.Block, null) },
                                         onClick = {
                                             menu = false
-                                            if (markedSpam) {
-                                                Spam.notSpam(number)
-                                            } else {
-                                                if (Spam.mark(ctx, number)) blocked = true
-                                            }
+                                            val ok = if (blocked) PhoneData.unblock(ctx, number) else PhoneData.block(ctx, number)
+                                            if (ok) blocked = !blocked
+                                            else Dialer.toast(ctx, "Blocking only works when Natter is your phone app")
                                         }
                                     )
+                                    if (contact == null) {
+                                        DropdownMenuItem(
+                                            text = { Text(if (markedSpam) "Not spam" else "Mark as spam") },
+                                            leadingIcon = { Icon(Icons.Rounded.Warning, null) },
+                                            onClick = {
+                                                menu = false
+                                                if (markedSpam) {
+                                                    Spam.notSpam(number)
+                                                } else {
+                                                    if (Spam.mark(ctx, number)) blocked = true
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            item {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Avatar(name, contact?.photoUri, 112.dp)
-                    Spacer(Modifier.height(14.dp))
-                    Text(name, color = Palette.Text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-                    val stats = if (connected.isEmpty()) "No natters yet"
-                    else "${connected.size} ${if (connected.size == 1) "call" else "calls"} · ${Fmt.duration(talk)} · last ${Fmt.ago(connected.first().date)}"
-                    Text(stats, color = Palette.Dim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                    if (blocked) Text("Blocked", color = Palette.Red, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                val stats = if (connected.isEmpty()) "No natters yet"
+                else "${connected.size} ${if (connected.size == 1) "call" else "calls"} · ${Fmt.duration(talk)} · last ${Fmt.ago(connected.first().date)}"
+                if (poster != null) {
+                    PosterHeader(poster, name, stats, sidePadding = 20.dp, topBar = topBar) {
+                        if (blocked) Text("Blocked", color = Palette.Red, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                    }
+                } else {
+                    Column {
+                        topBar()
+                        Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Avatar(name, contact?.photoUri, 112.dp)
+                            Spacer(Modifier.height(14.dp))
+                            Text(name, color = Palette.Text, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                            Text(stats, color = Palette.Dim, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+                            if (blocked) Text("Blocked", color = Palette.Red, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
                 }
             }
 

@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -88,6 +90,8 @@ fun HomeScreen(
     var detail by remember { mutableStateOf<DetailTarget?>(null) }
     var shownDetail by remember { mutableStateOf<DetailTarget?>(null) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var myCardOpen by rememberSaveable { mutableStateOf(false) }
+    var myCardQr by remember { mutableStateOf(false) }
 
     LaunchedEffect(dialRequest) {
         if (dialRequest != null) {
@@ -102,7 +106,8 @@ fun HomeScreen(
             detail = null
         }
     }
-    BackHandler(enabled = settingsOpen) { settingsOpen = false }
+    BackHandler(enabled = myCardOpen) { myCardOpen = false }
+    BackHandler(enabled = settingsOpen && !myCardOpen) { settingsOpen = false }
     BackHandler(enabled = detail != null && !settingsOpen) { detail = null }
     BackHandler(enabled = detail == null && !settingsOpen && tab != HomeTab.Favourites) { tab = HomeTab.Favourites }
 
@@ -121,7 +126,10 @@ fun HomeScreen(
             when (t) {
                 HomeTab.Favourites -> FavouritesScreen(contacts, allCalls, byKey, isDefault, onMakeDefault, { settingsOpen = true }, onCall, onOpen)
                 HomeTab.Recents -> RecentsScreen(calls, byKey, onCall, onOpen)
-                HomeTab.Contacts -> ContactsScreen(contacts, onOpen)
+                HomeTab.Contacts -> ContactsScreen(contacts, onOpen) { qr ->
+                    myCardQr = qr
+                    myCardOpen = true
+                }
                 HomeTab.Keypad -> KeypadScreen(dialText, { dialText = it }, contacts, calls, onCall)
             }
         }
@@ -143,6 +151,14 @@ fun HomeScreen(
             exit = slideOutHorizontally { it } + fadeOut(),
         ) {
             SettingsScreen(isDefault = isDefault, onMakeDefault = onMakeDefault, onBack = { settingsOpen = false })
+        }
+
+        AnimatedVisibility(
+            visible = myCardOpen,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            MyCardScreen(startWithQr = myCardQr, onBack = { myCardOpen = false })
         }
     }
 }

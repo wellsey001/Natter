@@ -20,7 +20,7 @@ object PhoneData {
     fun has(ctx: Context, permission: String) =
         ctx.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    private class Builder(val id: Long, val lookup: String, val name: String, val photo: String?, val starred: Boolean) {
+    private class Builder(val id: Long, val lookup: String, val name: String, val photo: String?, val starred: Boolean, val photoFull: String?) {
         val numbers = mutableListOf<PhoneNumber>()
     }
 
@@ -30,7 +30,7 @@ object PhoneData {
         val byId = LinkedHashMap<Long, Builder>()
         val projection = arrayOf(
             Phone.CONTACT_ID, Phone.LOOKUP_KEY, Phone.DISPLAY_NAME_PRIMARY, Phone.PHOTO_THUMBNAIL_URI,
-            Phone.STARRED, Phone.NUMBER, Phone.TYPE, Phone.LABEL, Phone.IS_SUPER_PRIMARY,
+            Phone.STARRED, Phone.NUMBER, Phone.TYPE, Phone.LABEL, Phone.IS_SUPER_PRIMARY, Phone.PHOTO_URI,
         )
         try {
             ctx.contentResolver.query(
@@ -42,7 +42,7 @@ object PhoneData {
                     if (number.isNullOrBlank()) continue
                     val id = c.getLong(0)
                     val b = byId.getOrPut(id) {
-                        Builder(id, c.getString(1) ?: "", c.getString(2) ?: number, c.getString(3), c.getInt(4) == 1)
+                        Builder(id, c.getString(1) ?: "", c.getString(2) ?: number, c.getString(3), c.getInt(4) == 1, c.getString(9))
                     }
                     val label = Phone.getTypeLabel(ctx.resources, c.getInt(6), c.getString(7)).toString()
                     val pn = PhoneNumber(number, label)
@@ -54,7 +54,7 @@ object PhoneData {
         } catch (e: Exception) {
             return emptyList()
         }
-        return byId.values.map { Contact(it.id, it.lookup, it.name, it.photo, it.starred, it.numbers.toList()) }
+        return byId.values.map { Contact(it.id, it.lookup, it.name, it.photo, it.starred, it.numbers.toList(), it.photoFull) }
     }
 
     /** Newest first. */

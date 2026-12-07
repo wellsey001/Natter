@@ -17,6 +17,8 @@ data class Contact(
     val photoUri: String?,
     val starred: Boolean,
     val numbers: List<PhoneNumber>,
+    /** Full-size photo, for posters. */
+    val photoFull: String? = null,
 ) {
     val primaryNumber: String? get() = numbers.firstOrNull()?.number
 }
