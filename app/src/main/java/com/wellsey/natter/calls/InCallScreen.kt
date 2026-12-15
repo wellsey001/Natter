@@ -144,7 +144,7 @@ fun InCallScreen(onFinish: () -> Unit, onProximity: (Boolean) -> Unit) {
         CompositionLocalProvider(LocalNatter provides if (photo != null || gif != null) theme.onPhoto() else theme) {
             when {
                 primary != null -> when {
-                    primary.isRinging -> RingingView(primary, caller, calls)
+                    primary.isRinging -> RingingView(primary, caller, calls, echo = gif == null)
                     primary.state == Call.STATE_SELECT_PHONE_ACCOUNT -> PickSimView(primary, caller)
                     else -> ActiveView(primary, caller, calls, audio)
                 }
@@ -233,7 +233,7 @@ private fun BigButton(icon: ImageVector, label: String, colour: Color, bounce: B
 }
 
 @Composable
-private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
+private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>, echo: Boolean = true) {
     val ctx = LocalContext.current
     val waiting = all.any { it.call != call.call && it.state == Call.STATE_ACTIVE }
     val spam = call.spam
@@ -259,7 +259,10 @@ private fun RingingView(call: CallUi, caller: Caller?, all: List<CallUi>) {
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        // Echo, flapping and pinging, fills the space between the caller and the buttons (not over a call GIF).
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (echo && spam == null) com.wellsey.natter.ui.components.EchoRinging(150.dp)
+        }
         if (caller == null && call.number.isNotBlank() && !call.restricted) {
             Text(
                 "Decline and block",
@@ -380,6 +383,10 @@ private fun ActiveView(call: CallUi, caller: Caller?, all: List<CallUi>, audio: 
             Text(status, color = Palette.Dim, fontSize = 15.sp)
         } else {
             CallerHeader(call, caller, status)
+            // Echo keeps you company while you chat.
+            if (call.state == Call.STATE_ACTIVE && other == null) com.wellsey.natter.ui.components.EchoPoseView(
+                com.wellsey.natter.ui.components.EchoPose.Chat, 76.dp, modifier = Modifier.padding(top = 12.dp)
+            )
         }
 
         if (other != null) {

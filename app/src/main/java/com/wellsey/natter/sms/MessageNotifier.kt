@@ -89,6 +89,7 @@ object MessageNotifier {
         ).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build()
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_message)
+            .setLargeIcon(com.wellsey.natter.ui.components.echoBitmap(ctx, R.drawable.echo_message))
             .setStyle(style)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setContentIntent(openIntent(ctx, threadId))

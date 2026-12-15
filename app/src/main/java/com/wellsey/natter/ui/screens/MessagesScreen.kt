@@ -129,7 +129,13 @@ fun MessagesScreen(
                 )
             }
             if (convos.isNotEmpty()) SearchField(query, { query = it }, "Search messages", Modifier.padding(top = 12.dp))
-            if (convos.isEmpty() && Sms.canRead(ctx)) Hint("No messages yet. Tap the pencil to start one.")
+            if (convos.isEmpty() && Sms.canRead(ctx)) com.wellsey.natter.ui.components.EchoEmpty("No messages yet. Tap the pencil to start one.")
+            val unread = convos.count { it.unread }
+            if (unread > 0 && query.isBlank()) com.wellsey.natter.ui.components.EchoBanner(
+                com.wellsey.natter.ui.components.EchoPose.Message,
+                if (unread == 1) "1 conversation with new messages" else "$unread conversations with new messages",
+                "They're marked in bold below", unread, Modifier.padding(top = 12.dp)
+            )
             LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 150.dp)) {
                 items(shown, key = { it.threadId }) { c ->
                     val first = c.addresses.firstOrNull() ?: ""

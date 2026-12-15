@@ -1,5 +1,6 @@
 package com.wellsey.natter.ui.screens
 
+import kotlinx.coroutines.withContext
 import android.provider.CallLog
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -127,7 +128,23 @@ fun RecentsScreen(
                 FilterChip("Missed", missedOnly) { missedOnly = true }
             }
         }
-        if (rows.isEmpty()) Hint(if (missedOnly) "No missed calls. Nice one." else "No calls yet.")
+        // Echo's notes: Do not disturb, and missed calls you haven't looked at yet.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var missedNew by remember { mutableStateOf(0) }
+        var dnd by remember { mutableStateOf(false) }
+        LaunchedEffect(rows.size) {
+            missedNew = withContext(kotlinx.coroutines.Dispatchers.IO) { com.wellsey.natter.calls.MissedCalls.unseenCount(ctx) }
+            dnd = (ctx.getSystemService(android.app.NotificationManager::class.java)?.currentInterruptionFilter ?: 1) > android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        }
+        if (dnd) com.wellsey.natter.ui.components.EchoBanner(
+            com.wellsey.natter.ui.components.EchoPose.Asleep, "Do not disturb is on", "Calls are being silenced. Echo's having a nap.",
+            modifier = Modifier.padding(top = 12.dp)
+        )
+        if (missedNew > 0 && !missedOnly) com.wellsey.natter.ui.components.EchoBanner(
+            com.wellsey.natter.ui.components.EchoPose.Missed, if (missedNew == 1) "You missed a call" else "You missed $missedNew calls",
+            "Tap to see who rang", missedNew, Modifier.padding(top = 12.dp)
+        ) { missedOnly = true }
+        if (rows.isEmpty()) com.wellsey.natter.ui.components.EchoEmpty(if (missedOnly) "No missed calls. Nice one." else "No calls yet.")
         LazyColumn(contentPadding = PaddingValues(bottom = 130.dp)) {
             items(rows.size) { i ->
                 when (val r = rows[i]) {

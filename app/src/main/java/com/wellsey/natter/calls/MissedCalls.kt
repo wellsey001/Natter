@@ -25,6 +25,9 @@ object MissedCalls {
 
     private data class Missed(val number: String, val date: Long)
 
+    /** How many missed calls you haven't seen yet. */
+    fun unseenCount(ctx: Context): Int = unseen(ctx).size
+
     /** Missed calls you haven't seen yet, newest first. */
     private fun unseen(ctx: Context): List<Missed> {
         if (!PhoneData.has(ctx, Manifest.permission.READ_CALL_LOG)) return emptyList()
@@ -77,6 +80,7 @@ object MissedCalls {
             .setWhen(list.first().date)
             .setShowWhen(true)
             .setNumber(total)
+            .also { nb -> com.wellsey.natter.ui.components.echoBitmap(ctx, R.drawable.echo_missed)?.let { nb.setLargeIcon(android.graphics.drawable.Icon.createWithBitmap(it)) } }
 
         if (total == 1) {
             val m = list.first()
