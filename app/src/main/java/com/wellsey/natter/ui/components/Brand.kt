@@ -101,8 +101,7 @@ fun Wordmark(modifier: Modifier = Modifier, big: Boolean = false, showGreeting: 
             ) {
                 Image(
                     painterResource(R.drawable.ic_launcher_foreground), null,
-                    Modifier.requiredSize(badge * 1.5f),
-                    colorFilter = ColorFilter.tint(t.onAccent)
+                    Modifier.requiredSize(badge * 1.5f)
                 )
             }
             Spacer(Modifier.width(10.dp))
