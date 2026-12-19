@@ -88,6 +88,12 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, isSmsDefault: 
             item {
                 Group {
                     LinkRow("Theme", theme.label) { themePicker = true }
+                    Divider()
+                    var opening by remember { mutableStateOf(com.wellsey.natter.Opening.isOn(ctx)) }
+                    SwitchRow("Opening animation", "Plays when you open Natter", opening) {
+                        opening = it
+                        com.wellsey.natter.Opening.setOn(ctx, it)
+                    }
                 }
             }
 
