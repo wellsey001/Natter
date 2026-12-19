@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Opening.play(this, savedInstanceState, R.raw.opening, 0xFF34D399.toInt())
         skippedDefault = getSharedPreferences("natter", MODE_PRIVATE).getBoolean("skipped_default", false)
         checkState()
         handleIntent(intent)
