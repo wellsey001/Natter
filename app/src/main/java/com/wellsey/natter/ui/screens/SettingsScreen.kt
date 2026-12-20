@@ -127,6 +127,32 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, isSmsDefault: 
                 }
             }
 
+            item { SectionHeader("Calendar") }
+            item {
+                val askCalendar = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+                    SettingsStore.update { it.copy(showPlans = ok) }
+                }
+                Group {
+                    SwitchRow(
+                        "Next plan with them",
+                        "Shows what's next in your calendar with someone while you're on the phone to them",
+                        s.showPlans && com.wellsey.natter.data.Plans.allowed(ctx)
+                    ) { on ->
+                        if (on && !com.wellsey.natter.data.Plans.allowed(ctx)) askCalendar.launch(android.Manifest.permission.READ_CALENDAR)
+                        else SettingsStore.update { it.copy(showPlans = on) }
+                    }
+                    Divider()
+                    SwitchRow(
+                        "Birthdays",
+                        "Tells you at 9am, with buttons to ring or text. Uses the birthdays in your contacts.",
+                        s.birthdays
+                    ) { on ->
+                        SettingsStore.update { it.copy(birthdays = on) }
+                        com.wellsey.natter.data.Birthdays.schedule(ctx)
+                    }
+                }
+            }
+
             item { SectionHeader("Calls") }
             item {
                 Group {

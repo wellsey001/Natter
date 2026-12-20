@@ -116,7 +116,7 @@ object MissedCalls {
         }
     }
 
-    private fun action(ctx: Context, title: String, act: String, number: String, code: Int): Notification.Action {
+    fun action(ctx: Context, title: String, act: String, number: String, code: Int): Notification.Action {
         val pi = PendingIntent.getBroadcast(
             ctx, code,
             Intent(ctx, CallActionReceiver::class.java).setAction(act).putExtra(CallActionReceiver.EXTRA_NUMBER, number),

@@ -18,6 +18,7 @@ class NatterApp : Application() {
         SettingsStore.init(this)
         WhatsAppCalls.init(this)
         MyCardStore.init(this)
+        com.wellsey.natter.data.Birthdays.schedule(this)
         CallNotifier.createChannels(this)
         com.wellsey.natter.sms.MessageNotifier.createChannel(this)
     }

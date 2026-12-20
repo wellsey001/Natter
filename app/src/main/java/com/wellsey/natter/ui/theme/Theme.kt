@@ -141,6 +141,10 @@ fun colorsFor(choice: ThemeChoice): NatterColors {
         ThemeChoice.Daylight -> DaylightColors
         ThemeChoice.Wallpaper -> wallpaperColors(dark)
         ThemeChoice.Bubbly -> BubblyColors
+    }.let { c ->
+        // The accent picked for every app in Knock-Off, if there is one
+        val picked = com.wellsey.natter.Suite.accent(LocalContext.current)
+        if (picked == 0) c else c.copy(accent = Color(com.wellsey.natter.Suite.tuned(picked, !c.isLight)))
     }
 }
 

@@ -188,6 +188,16 @@ private fun CallerHeader(call: CallUi, caller: Caller?, status: String, pulse: B
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis
         )
         if (sub.isNotBlank()) Text(sub, color = Palette.Dim, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+        val ctx = LocalContext.current
+        val plan by produceState<String?>(null, caller?.name) {
+            value = caller?.name?.let { withContext(Dispatchers.IO) { com.wellsey.natter.data.Plans.next(ctx, it) } }
+        }
+        plan?.let {
+            Text(
+                it, color = Palette.Text, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 12.dp).glass(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 

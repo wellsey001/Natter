@@ -26,8 +26,16 @@
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+    <!-- "Next plan with them" on the call screen, only if you turn it on -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Keeps birthday reminders going after a restart -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <queries>
+        <package android:name="com.wellsey.knockoff" />
+    </queries>
 
     <application
         android:name=".NatterApp"
@@ -125,6 +133,16 @@
             </intent-filter>
         </service>
 
+        <!-- Birthday reminders -->
+        <receiver
+            android:name=".data.BirthdayReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Answer / decline / hang up buttons on the call notification -->
         <receiver
             android:name=".calls.CallActionReceiver"
@@ -196,5 +214,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- The link with Knock-Off: backups, the shared look, search and crash reports. It checks the caller is Knock-Off. -->
+        <provider
+            android:name="com.wellsey.natter.Suite"
+            android:authorities="com.wellsey.natter.suite"
+            android:exported="true"
+            android:initOrder="1000" />
     </application>
 </manifest>

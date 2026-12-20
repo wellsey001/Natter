@@ -17,6 +17,9 @@ data class NatterSettings(
     val fullScreenCalls: Boolean = true,
     /** Your own GIPHY API key, for searching GIFs. */
     val giphyKey: String = "",
+    /** Shows your next calendar plan with whoever's on the phone. */
+    val showPlans: Boolean = false,
+    val birthdays: Boolean = true,
 )
 
 /** Natter's own settings, saved on the phone. */
@@ -40,6 +43,8 @@ object SettingsStore {
             countWhatsApp = p.getBoolean("count_whatsapp", d.countWhatsApp),
             fullScreenCalls = p.getBoolean("full_screen_calls", d.fullScreenCalls),
             giphyKey = p.getString("giphy_key", "") ?: "",
+            showPlans = p.getBoolean("show_plans", d.showPlans),
+            birthdays = p.getBoolean("birthdays", d.birthdays),
         )
     }
 
@@ -56,6 +61,8 @@ object SettingsStore {
             ?.putBoolean("count_whatsapp", s.countWhatsApp)
             ?.putBoolean("full_screen_calls", s.fullScreenCalls)
             ?.putString("giphy_key", s.giphyKey)
+            ?.putBoolean("show_plans", s.showPlans)
+            ?.putBoolean("birthdays", s.birthdays)
             ?.apply()
     }
 }
