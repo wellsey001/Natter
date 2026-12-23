@@ -1,6 +1,7 @@
 package com.wellsey.natter
 
-import androidx.compose.foundation.layout.fillMaxSizeandroid.Manifest
+import androidx.compose.foundation.layout.fillMaxSize
+import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
