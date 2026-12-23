@@ -1,6 +1,6 @@
 package com.wellsey.natter
 
-import android.Manifest
+import androidx.compose.foundation.layout.fillMaxSizeandroid.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -68,7 +68,9 @@ class MainActivity : ComponentActivity() {
         checkState()
         handleIntent(intent)
         setContent {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             NatterTheme {
+com.wellsey.natter.SeasonalTheme {
                 if ((!isDefault && !skippedDefault) || !hasPerms) {
                     SetupScreen(
                         isDefault = isDefault,
@@ -94,7 +96,11 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+}
+        
+            com.wellsey.natter.SeasonalLayer()
         }
+    }
     }
 
     override fun onResume() {

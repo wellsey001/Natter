@@ -222,6 +222,7 @@ fun MovingMascot(rig: Rig, move: Move, p: Float, size: Dp, label: String = "", m
                     while (j < layers.size && layers[j].root) j++
                     Box(Modifier.matchParentSize().pose(move.root, rig.px, rig.py, p, unit)) {
                         for (k in i until j) Part(layers[k], parts.roles[k], move, parts, p, eyes, unit)
+                        if (j == layers.size) XmasHat()
                     }
                     i = j
                 }
@@ -248,7 +249,7 @@ private fun androidx.compose.foundation.layout.BoxScope.Part(l: RigLayer, role: 
         // Parts that are hidden at rest (speed lines, sparkles) stay hidden.
         Role.Still -> l.anim?.alpha?.let { a -> m.graphicsLayer { alpha = a.at(0f).coerceIn(0f, 1f) } } ?: m
     }
-    Image(painterResource(l.res), null, styled)
+    Image(painterResource(xmasRes(l.res)), null, styled)
 }
 
 /** The bits drawn around a move: sparkles, confetti, a sign, z's, a worried drop, music notes. */

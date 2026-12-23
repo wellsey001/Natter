@@ -82,6 +82,7 @@ fun SettingsScreen(isDefault: Boolean, onMakeDefault: () -> Unit, isSmsDefault: 
                     IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, "Back", tint = Palette.Text) }
                 }
                 ScreenTitle("Settings", null, Modifier.padding(start = 4.dp))
+                com.wellsey.natter.SeasonalSetting()
             }
 
             item { SectionHeader("Look") }

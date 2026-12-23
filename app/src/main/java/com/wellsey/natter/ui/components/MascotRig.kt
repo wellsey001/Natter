@@ -59,7 +59,7 @@ fun RigView(rig: Rig, size: Dp, p: Float, modifier: Modifier = Modifier) {
         while (i < layers.size) {
             if (!layers[i].root) {
                 val l = layers[i]
-                Image(painterResource(l.res), null, Modifier.matchParentSize().animate(l.anim, l.px, l.py, p, unit * density()))
+                Image(painterResource(xmasRes(l.res)), null, Modifier.matchParentSize().animate(l.anim, l.px, l.py, p, unit * density()))
                 i++
             } else {
                 // A run of parts that move together with the whole character.
@@ -67,13 +67,26 @@ fun RigView(rig: Rig, size: Dp, p: Float, modifier: Modifier = Modifier) {
                 while (j < layers.size && layers[j].root) j++
                 val group = layers.subList(i, j)
                 Box(Modifier.matchParentSize().animate(rig.root, rig.px, rig.py, p, unit * density())) {
-                    group.forEach { l -> Image(painterResource(l.res), null, Modifier.matchParentSize().animate(l.anim, l.px, l.py, p, unit * density())) }
+                    group.forEach { l -> Image(painterResource(xmasRes(l.res)), null, Modifier.matchParentSize().animate(l.anim, l.px, l.py, p, unit * density())) }
+                    if (j == layers.size) XmasHat()
                 }
                 i = j
             }
         }
     }
 }
+
+/** At Christmas Echo wears a Santa hat and a red scarf. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.XmasHat() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.remember { com.wellsey.natter.Seasonal.load(ctx) }
+    if (com.wellsey.natter.Seasonal.christmas) Image(painterResource(com.wellsey.natter.R.drawable.mascot_echo_xmas), null, Modifier.matchParentSize())
+}
+
+@Composable
+fun xmasRes(id: Int): Int =
+    if (id == com.wellsey.natter.R.drawable.mascot_echo_scarf && com.wellsey.natter.Seasonal.christmas) com.wellsey.natter.R.drawable.mascot_echo_scarf_xmas else id
 
 @Composable
 private fun density(): Float = androidx.compose.ui.platform.LocalDensity.current.density

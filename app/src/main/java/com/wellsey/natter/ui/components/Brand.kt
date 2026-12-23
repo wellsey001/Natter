@@ -69,11 +69,22 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /** A few cheeky lines for the top of Favourites, picked by time of day. */
-private fun greetings(): List<String> = when (LocalTime.now().hour) {
+private fun greetings(): List<String> = if (com.wellsey.natter.Seasonal.christmas) festive() else when (LocalTime.now().hour) {
     in 5..11 -> listOf("Morning! Kettle's on.", "Morning! Who's up for a natter?", "Rise and chinwag.")
     in 12..17 -> listOf("Afternoon! Fancy a natter?", "Time for a quick catch-up?", "Who's due a ring?")
     in 18..23 -> listOf("Evening! Who's due a ring?", "Feet up. Ring someone.", "Perfect time for a proper natter.")
     else -> listOf("Bit late for a natter, isn't it?", "Night owl natter?")
+}
+
+/** Christmas lines, while the festive look is on. */
+private fun festive(): List<String> {
+    val d = java.time.LocalDate.now()
+    return when {
+        d.monthValue == 12 && d.dayOfMonth < 25 -> listOf("Merry Christmas! Fancy a festive natter?", "${25 - d.dayOfMonth} sleeps till Christmas!", "Ring someone you'll see at Christmas.")
+        d.monthValue == 12 && d.dayOfMonth == 25 -> listOf("Merry Christmas! Ring the family.", "Happy Christmas! Who's had too much pud?")
+        d.monthValue == 12 -> listOf("Still full of turkey?", "Who haven't you rung this Christmas?")
+        else -> listOf("Happy New Year! Who's first on your list?", "New year, new natters.")
+    }
 }
 
 /** The app's name as a logo: the "n" badge, a gradient wordmark and pulsing sound waves. */
@@ -81,7 +92,8 @@ private fun greetings(): List<String> = when (LocalTime.now().hour) {
 @Composable
 fun Wordmark(modifier: Modifier = Modifier, big: Boolean = false, showGreeting: Boolean = true) {
     val t = LocalNatter.current
-    val lines = remember { greetings().shuffled() }
+    val ctxS = androidx.compose.ui.platform.LocalContext.current
+    val lines = remember(com.wellsey.natter.Seasonal.mode.value) { com.wellsey.natter.Seasonal.load(ctxS); greetings().shuffled() }
     var i by remember { mutableIntStateOf(0) }
     LaunchedEffect(lines) {
         while (true) {
