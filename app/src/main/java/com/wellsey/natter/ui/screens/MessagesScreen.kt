@@ -414,7 +414,7 @@ private fun Bubble(m: Msg, name: String?, showTime: Boolean, onLong: () -> Unit,
                 when {
                     m.failed -> "Not sent · tap to try again"
                     m.sending -> "Sending…"
-                    else -> Fmt.clock(m.date)
+                    else -> Fmt.timeOfDay(m.date)
                 },
                 color = if (m.failed) Palette.Red else Palette.Faint, fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)

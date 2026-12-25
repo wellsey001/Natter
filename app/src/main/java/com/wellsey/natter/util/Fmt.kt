@@ -59,6 +59,9 @@ object Fmt {
         }
     }
 
+    /** The time a message was sent, like 14:05. */
+    fun timeOfDay(ms: Long): String = at(ms).format(fmt("HH:mm"))
+
     fun whenFull(ms: Long): String = at(ms).format(fmt("EEE d MMM yyyy, HH:mm"))
 
     fun ago(ms: Long): String {
